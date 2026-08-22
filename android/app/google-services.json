@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "97840206277",
+    "firebase_url": "https://mercy-66d27-default-rtdb.firebaseio.com",
+    "project_id": "mercy-66d27",
+    "storage_bucket": "mercy-66d27.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:97840206277:android:39fc0d573283540541bbac",
+        "android_client_info": {
+          "package_name": "com.mercy.mercymarketplace"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "97840206277-t3ldc21dakfsrssvo8d0pmodijg34sls.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mercy.mercymarketplace",
+            "certificate_hash": "288d6822b6a38250924ab7e20588cf5b91587920"
+          }
+        },
+        {
+          "client_id": "97840206277-dnspj61qsp1b66qkg1ehkealmr4ecfpj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI00j6LICzzVxZbPcztooTORXQz57UmxU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "97840206277-dnspj61qsp1b66qkg1ehkealmr4ecfpj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "97840206277-phgl09udfaslo1hkjaiki97a93vlkbpc.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.mercy.mercymarketplace"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
