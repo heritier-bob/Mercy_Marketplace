@@ -1,1 +1,9 @@
+flux de travail:
 
+    échantillon-flux de travail:
+
+        nom: Mercy_Marketplace
+
+        durée de construction maximale: 120
+
+        instance_type: mac_mini_m2
