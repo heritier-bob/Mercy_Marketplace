@@ -1,9 +1,9 @@
-flux de travail:
+workflows:
 
-    échantillon-flux de travail:
+    sample-workflow:
 
-        nom: Mercy_Marketplace
+        name: Mercy Marketplace
 
-        durée de construction maximale: 120
+        max_build_duration: 120
 
         instance_type: mac_mini_m2
