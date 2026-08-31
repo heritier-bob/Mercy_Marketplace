@@ -43,9 +43,14 @@ class ChatSendButton extends StatelessWidget {
           ),
         ),
         onTap: () async {
-          if (messageController.text == '') {
+          final String messageText = messageController.text.trim();
+          if (messageText.isEmpty) {
             return;
           }
+
+          // MODIFICATION : Vider le champ immédiatement pour une interface réactive (Optimistic UI)
+          messageController.clear();
+
           SyncChatHistoryParameterHolder holder;
           if (chatFlag == PsConst.CHAT_FROM_BUYER) {
             holder = SyncChatHistoryParameterHolder(
@@ -54,7 +59,7 @@ class ChatSendButton extends StatelessWidget {
                 sellerUserId: chatHistoryProvider.sellerId,
                 type: PsConst.CHAT_TO_BUYER,
                 isUserOnline: isUserOnline,
-                message: messageController.text);
+                message: messageText);
             chatHistoryProvider.postData(
                 requestBodyHolder: holder,
                 requestPathHolder: RequestPathHolder(
@@ -67,26 +72,26 @@ class ChatSendButton extends StatelessWidget {
                 buyerUserId: chatHistoryProvider.buyerId,
                 type: PsConst.CHAT_TO_SELLER,
                 isUserOnline: isUserOnline,
-                message: messageController.text);
-            print('TOKEN_HEADER::: ${psValueHolder.headerToken}');    
+                message: messageText);
             chatHistoryProvider.postData(
                 requestBodyHolder: holder,
                 requestPathHolder: RequestPathHolder(
                     loginUserId: psValueHolder.loginUserId,
                     headerToken: psValueHolder.headerToken));
           }
-          await insertDataToFireBase(
+
+          // Envoi à Firebase en arrière-plan sans attendre la fin pour ne pas bloquer l'UI
+          insertDataToFireBase(
               '',
               false,
               false,
               false,
               itemData.id,
-              messageController.text,
+              messageText,
               PsConst.CHAT_STATUS_NULL,
               psValueHolder.loginUserId!,
               sessionId,
               PsConst.CHAT_TYPE_TEXT);
-          messageController.clear();
         },
       ),
     );

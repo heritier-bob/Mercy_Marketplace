@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../../../../../config/ps_colors.dart';
 import '../../../../../../../../core/vendor/constant/ps_constants.dart';
 
+import '../../../../../../../../core/vendor/api/common/ps_status.dart';
 import '../../../../../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../../../core/vendor/provider/product/mark_sold_out_item_provider.dart';
@@ -87,36 +88,46 @@ class MarkAsSoldWidgetState<T extends MarkAsSoldWidget>
               leftButtonText: 'item_detail__sold_out_dialog_cancel_button'.tr,
               rightButtonText: 'logout_dialog__confirm'.tr,
               onAgreeTap: () async {
-                // MODIFICATION : Fermer la confirmation immédiatement
-                Navigator.pop(context);
+                Navigator.pop(context); // Fermer le dialogue de confirmation
 
-                await PsProgressDialog.showDialog(context);
-                final dynamic apiResource = await _markSoldOutItemProvider!.loadmarkSoldOutItem(
-                    loginUserId: psValueHolder.loginUserId,
-                    headerToken: psValueHolder.headerToken,
-                    languageCode: langProvider.currentLocale.languageCode,
-                    holder: markSoldOutItemHolder);
+                await PsProgressDialog.showDialog(context,
+                    message: 'progressloading_item_uploading'.tr);
 
-                PsProgressDialog.dismissDialog();
+                try {
+                  // MODIFICATION : loadmarkSoldOutItem ne retourne pas de valeur (void)
+                  // Il met à jour le provider qui notifie ses écouteurs via un stream.
+                  await _markSoldOutItemProvider!.loadmarkSoldOutItem(
+                      loginUserId: psValueHolder.loginUserId,
+                      headerToken: psValueHolder.headerToken,
+                      languageCode: langProvider.currentLocale.languageCode,
+                      holder: markSoldOutItemHolder);
 
-                if (apiResource.data != null) {
-                  // Effet immédiat sur l'objet local
-                  setState(() {
-                    provider.product.isSoldOut = apiResource.data!.isSoldOut;
-                  });
+                  // On attend un court instant pour laisser le temps au stream de mettre à jour le statut
+                  await Future<void>.delayed(const Duration(milliseconds: 500));
+                  
+                  await PsProgressDialog.dismissDialog();
 
-                  // Rechargement complet en tâche de fond
-                  await provider.loadData(
-                      requestPathHolder: RequestPathHolder(
-                          itemId: product.id,
-                          loginUserId: Utils.checkUserLoginId(psValueHolder)));
-                } else {
-                  // Afficher l'erreur si ça échoue
-                  showDialog<dynamic>(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return ErrorDialog(message: apiResource.message);
-                      });
+                  // On vérifie le résultat via le provider
+                  if (_markSoldOutItemProvider!.markSoldOutItem.status == PsStatus.SUCCESS) {
+                    setState(() {
+                      provider.product.isSoldOut = _markSoldOutItemProvider!.markSoldOutItem.data!.isSoldOut;
+                    });
+
+                    // Rechargement des données de l'article
+                    await provider.loadData(
+                        requestPathHolder: RequestPathHolder(
+                            itemId: product.id,
+                            loginUserId: Utils.checkUserLoginId(psValueHolder)));
+                  } else if (_markSoldOutItemProvider!.markSoldOutItem.status == PsStatus.ERROR) {
+                    showDialog<dynamic>(
+                        context: context,
+                        builder: (BuildContext context) {
+                          return ErrorDialog(message: _markSoldOutItemProvider!.markSoldOutItem.message);
+                        });
+                  }
+                } catch (e) {
+                  await PsProgressDialog.dismissDialog();
+                  print('Error marking as sold: $e');
                 }
               });
         });

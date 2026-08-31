@@ -120,20 +120,25 @@ class ProductVerticalListItemForFilter extends StatelessWidget {
   // --- COMPOSANT TABLEAU POUR LES EMPLOIS ---
   Widget _buildJobTableRow(BuildContext context) {
     // 1. Extraction des données (Organisme et Date de fin)
-    String organism = 'PFCIGL'; // Valeur par défaut si non trouvée
+    String organism = 'PFCIGL'; // Valeur par défaut
     String deadlineDateStr = '';
     
     if (product.productRelation != null) {
       for (ProductRelation rel in product.productRelation!) {
-        // Supposons que Organisme est stocké dans un champ (on cherche par valeur ou ID connu)
-        if (rel.coreKeyId == 'ps-itm00002') { // Exemple d'ID pour Organisme/Type
+        // Organisation (ID ps-itm00002)
+        if (rel.coreKeyId == 'ps-itm00002') {
            organism = rel.selectedValues?.first.value ?? organism;
         }
-        // Recherche d'un champ qui ressemble à une date de clôture
-        if (rel.selectedValues != null && rel.selectedValues!.isNotEmpty) {
+        // Date de fin (ID ps-itm00004) - On privilégie cet ID
+        if (rel.coreKeyId == 'ps-itm00004') {
+           deadlineDateStr = rel.selectedValues?.first.value ?? '';
+        }
+        // Fallback : Si on n'a pas trouvé via l'ID, on cherche n'importe quelle date
+        if (deadlineDateStr.isEmpty && rel.selectedValues != null && rel.selectedValues!.isNotEmpty) {
            final String val = rel.selectedValues!.first.value ?? '';
-           if (val.contains('.') && val.length >= 10) {
-             deadlineDateStr = val; // Trouvé un format date DD.MM.YYYY
+           // Détection de date (formats DD.MM.YYYY, DD/MM/YYYY, YYYY-MM-DD)
+           if (RegExp(r'(\d{2}[\./-]\d{2}[\./-]\d{4})|(\d{4}-\d{2}-\d{2})').hasMatch(val)) {
+             deadlineDateStr = val;
            }
         }
       }
@@ -144,15 +149,26 @@ class ProductVerticalListItemForFilter extends StatelessWidget {
     if (deadlineDateStr.isNotEmpty) {
       try {
         final DateTime now = DateTime.now();
-        final DateTime deadline = DateFormat('dd.MM.yyyy').parse(deadlineDateStr);
-        final int daysLeft = deadline.difference(now).inDays;
+        final DateTime today = DateTime(now.year, now.month, now.day);
+        
+        // Nettoyage et parsing de la date (gestion de plusieurs séparateurs)
+        final String normalizedDate = deadlineDateStr.replaceAll('/', '.').replaceAll('-', '.');
+        DateTime deadline;
+        if (normalizedDate.contains('.') && normalizedDate.indexOf('.') == 2) {
+          deadline = DateFormat('dd.MM.yyyy').parse(normalizedDate);
+        } else {
+          deadline = DateTime.parse(deadlineDateStr); // Format YYYY-MM-DD
+        }
+        
+        final DateTime deadlineDay = DateTime(deadline.year, deadline.month, deadline.day);
+        final int daysLeft = deadlineDay.difference(today).inDays;
 
         if (daysLeft < 0) {
           statusColor = Colors.red; // Expirée
         } else if (daysLeft <= 3) {
           statusColor = Colors.orange; // Moins de 3 jours
         } else {
-          statusColor = Colors.green; // En cours
+          statusColor = Colors.green; // En cours (> 3 jours)
         }
       } catch (e) {
         statusColor = Colors.grey;

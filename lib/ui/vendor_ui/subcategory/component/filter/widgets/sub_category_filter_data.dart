@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../core/vendor/api/common/ps_status.dart';
+import '../../../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../../../core/vendor/provider/subcategory/sub_category_provider.dart';
 import '../../../../../../core/vendor/utils/ps_animation.dart';
 import '../../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
@@ -38,24 +39,36 @@ class _SubCategoryFilterData extends State<SubCategoryFilterData> {
     provider = Provider.of<SubCategoryProvider>(context);
     valueHolder = Provider.of<PsValueHolder>(context, listen: false);
     final bool isLoading = provider.currentStatus == PsStatus.BLOCK_LOADING;
+
+    // MODIFICATION : On filtre la liste pour exclure la sous-catégorie 79 (Bannières)
+    // SAUF pour l'administrateur (ID '1') qui doit pouvoir la sélectionner (ex: lors de l'ajout d'une offre).
+    final List<SubCategory> filteredList = <SubCategory>[];
+    if (!isLoading && provider.dataList.data != null) {
+      for (SubCategory subCat in provider.dataList.data!) {
+        if (subCat.id != '79' || valueHolder.loginUserId == PsConst.ONE) {
+          filteredList.add(subCat);
+        }
+      }
+    }
+
     final int count = isLoading
         ? valueHolder.loadingShimmerItemCount!
-        : provider.dataList.data!.length;
+        : filteredList.length;
+
     return ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         controller: _scrollController,
         itemCount: count,
         itemBuilder: (BuildContext context, int index) {
+          final SubCategory subCategory = isLoading ? SubCategory() : filteredList[index];
           return CustomSubCategorySearchListItem(
             animationController: widget.animationController,
             animation: curveAnimation(widget.animationController,
                 count: count, index: index),
-            subCategory:
-                isLoading ? SubCategory() : provider.getListIndexOf(index),
+            subCategory: subCategory,
             isLoading: isLoading,
             isSelected: !isLoading &&
-                provider.getListIndexOf(index).name ==
-                    widget.selectedSubCatName,
+                subCategory.name == widget.selectedSubCatName,
           );
         });
   }

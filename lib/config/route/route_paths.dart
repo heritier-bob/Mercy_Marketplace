@@ -172,5 +172,6 @@ class RoutePaths {
   static const String editBillingAddress = '/editBillingAddress';
 
   static const String orderSortBy='/orderSortBy';
+  static const String csvImport = '/csvImport';
 
 }

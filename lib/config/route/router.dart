@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../config/route/route_paths.dart';
+import '../../core/vendor/provider/entry/item_entry_provider.dart';
 import '../../core/vendor/viewobject/all_billing_address.dart';
 import '../../core/vendor/viewobject/all_shipping_address.dart';
 import '../../core/vendor/viewobject/blog.dart';
 import '../../core/vendor/viewobject/category.dart';
+import '../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../core/vendor/viewobject/default_photo.dart';
 import '../../core/vendor/viewobject/holder/category_parameter_holder.dart';
 import '../../core/vendor/viewobject/holder/follower_uer_item_list_parameter_holder.dart';
@@ -152,6 +155,11 @@ import '../../ui/vendor_ui/all_search/view/all_search_result_view_container.dart
 import '../../ui/vendor_ui/checkout/component/billing_address/billing_country_code.dart';
 import '../../ui/vendor_ui/checkout/component/shipping_address/shipping_country_code.dart';
 import '../../ui/vendor_ui/item/entry/view/custom_camera_view.dart';
+import '../../ui/vendor_ui/item/entry/view/csv_import_view.dart';
+import '../../core/vendor/repository/product_repository.dart';
+import '../../core/vendor/repository/user_repository.dart';
+import '../../core/vendor/provider/entry/item_entry_provider.dart';
+import '../../core/vendor/provider/user/user_provider.dart';
 
 Route<dynamic> generateRoute(RouteSettings settings) {
   switch (settings.name) {
@@ -1135,6 +1143,27 @@ Route<dynamic> generateRoute(RouteSettings settings) {
       return MaterialPageRoute<dynamic>(builder: (BuildContext context) {
         return const CustomOrderSortView();
       });
+      
+    case '${RoutePaths.csvImport}':
+      return MaterialPageRoute<dynamic>(builder: (BuildContext context) {
+        final ProductRepository productRepo = Provider.of<ProductRepository>(context);
+        final UserRepository userRepo = Provider.of<UserRepository>(context);
+        final PsValueHolder valueHolder = Provider.of<PsValueHolder>(context);
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ItemEntryProvider>(
+              lazy: false,
+              create: (BuildContext context) => ItemEntryProvider(repo: productRepo, psValueHolder: valueHolder),
+            ),
+            ChangeNotifierProvider<UserProvider>(
+              lazy: false,
+              create: (BuildContext context) => UserProvider(repo: userRepo, psValueHolder: valueHolder),
+            ),
+          ],
+          child: CsvImportView(),
+        );
+      });
+
     default:
       return PageRouteBuilder<dynamic>(
           pageBuilder: (_, Animation<double> a1, Animation<double> a2) =>

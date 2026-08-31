@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
 import '../../../../config/route/route_paths.dart';
 import '../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../core/vendor/db/common/ps_data_source_manager.dart';
 import '../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../core/vendor/provider/subcategory/sub_category_provider.dart';
+import '../../../../core/vendor/provider/user/user_provider.dart';
+import '../../../../core/vendor/repository/user_repository.dart';
 import '../../../../core/vendor/utils/utils.dart';
 import '../../../../core/vendor/viewobject/category.dart';
 import '../../../../core/vendor/viewobject/common/ps_value_holder.dart';
@@ -31,6 +34,7 @@ class _ModelGridViewState extends State<SubCategoryGridView> {
   SubCategoryProvider? _subCategoryProvider;
   late SearchBarView searchBar;
   late TextEditingController searchTextController = TextEditingController();
+  late UserRepository userRepo;
 
   void resetSubCategoryListByKeyword(String? value) {
     if (_subCategoryProvider != null) {
@@ -118,6 +122,8 @@ class _ModelGridViewState extends State<SubCategoryGridView> {
     timeDilation = 1.0;
     langProvider = Provider.of<AppLocalization>(context);
     valueHolder = Provider.of<PsValueHolder>(context);
+    userRepo = Provider.of<UserRepository>(context);
+    
     if (!isConnectedToInternet && valueHolder!.isShowAdmob!) {
       print('loading ads....');
       checkConnection();
@@ -138,22 +144,36 @@ class _ModelGridViewState extends State<SubCategoryGridView> {
       },
       child: Scaffold(
           appBar: searchBar.build(context), //search bar
-          body: ChangeNotifierProvider<SubCategoryProvider?>(
-              lazy: false,
-              create: (BuildContext context) {
-                _subCategoryProvider!.subCategoryParameterHolder.catId =
-                    widget.category!.catId;
-                _subCategoryProvider!.categoryId = widget.category!.catId!;
-                _subCategoryProvider!.loadDataList(
-                    dataConfig: DataConfiguration(
-                        dataSourceType: DataSourceType.SERVER_DIRECT),
-                    requestBodyHolder:
-                        _subCategoryProvider!.subCategoryParameterHolder,
-                    requestPathHolder: RequestPathHolder(
-                        loginUserId: Utils.checkUserLoginId(valueHolder),
-                        languageCode: langProvider.currentLocale.languageCode));
-                return _subCategoryProvider;
-              },
+          body: MultiProvider(
+              providers: <SingleChildWidget>[
+                ChangeNotifierProvider<SubCategoryProvider?>(
+                    lazy: false,
+                    create: (BuildContext context) {
+                      _subCategoryProvider!.subCategoryParameterHolder.catId =
+                          widget.category!.catId;
+                      _subCategoryProvider!.categoryId = widget.category!.catId!;
+                      _subCategoryProvider!.loadDataList(
+                          dataConfig: DataConfiguration(
+                              dataSourceType: DataSourceType.SERVER_DIRECT),
+                          requestBodyHolder:
+                              _subCategoryProvider!.subCategoryParameterHolder,
+                          requestPathHolder: RequestPathHolder(
+                              loginUserId: Utils.checkUserLoginId(valueHolder),
+                              languageCode: langProvider.currentLocale.languageCode));
+                      return _subCategoryProvider;
+                    }),
+                ChangeNotifierProvider<UserProvider?>(
+                  lazy: false,
+                  create: (BuildContext context) {
+                    final UserProvider userProvider = UserProvider(
+                        repo: userRepo, psValueHolder: valueHolder);
+                    userProvider.getUser(
+                        Utils.checkUserLoginId(valueHolder),
+                        langProvider.currentLocale.languageCode);
+                    return userProvider;
+                  },
+                ),
+              ],
               child: Consumer<SubCategoryProvider>(builder:
                   (BuildContext context, SubCategoryProvider provider,
                       Widget? child) {

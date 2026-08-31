@@ -19,13 +19,20 @@ class OtherUserProductList extends StatelessWidget {
     final AddedItemProvider addedItemProvider =
         Provider.of<AddedItemProvider>(context);
     
-    // FILTRAGE : On retire les produits vides mais on garde les publicités
+    // FILTRAGE STRICT : On retire les produits vides, les bannières (79) et les offres d'emploi (30)
     final List<Product> filteredList = <Product>[];
     if (addedItemProvider.hasData) {
       for (Product product in addedItemProvider.itemList.data!) {
-        // MODIFICATION : On autorise les produits avec un ID OU les publicités Google
+        // MODIFICATION : 
+        // 1. On autorise les produits avec un ID OU les publicités Google
+        // 2. On EXCLUT la sous-catégorie 79 (Bannières) et la catégorie 30 (Emplois) des profils
         if ((product.id != null && product.id != '') || product.adType == PsConst.GOOGLE_AD_TYPE) {
-          filteredList.add(product);
+          final String catId = product.catId?.toString() ?? '';
+          final String subCatId = product.subCatId?.toString() ?? '';
+          
+          if (subCatId != '79' && catId != '30') {
+            filteredList.add(product);
+          }
         }
       }
     }

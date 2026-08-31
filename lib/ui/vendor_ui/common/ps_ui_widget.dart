@@ -97,10 +97,6 @@ class _PsNetworkImageState extends State<PsNetworkImage> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  // MODIFICATION : Optimisation mémoire par sous-échantillonnage (Bitmap Optimization)
-                  // On limite la taille de l'image en mémoire à la taille d'affichage réelle.
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   placeholder: (BuildContext context, String url) {
                     return PsSquareProgressWidget();
                   },
@@ -116,8 +112,6 @@ class _PsNetworkImageState extends State<PsNetworkImage> {
             width: width,
             height: height,
             fit: widget.boxfit,
-            memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-            memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
             imageUrl: fullImagePath,
             errorWidget: (BuildContext context, String url, Object? error) =>
                 Image.asset(
@@ -208,8 +202,6 @@ class _PsNetworkImageWithUrlState extends State<PsNetworkImageWithUrl> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   placeholder: (BuildContext context, String url) {
                     return PsSquareProgressWidget();
                   },
@@ -222,8 +214,6 @@ class _PsNetworkImageWithUrlState extends State<PsNetworkImageWithUrl> {
             width: width,
             height: height,
             fit: widget.boxfit,
-            memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-            memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
             imageUrl: fullImagePath,
             errorWidget: (BuildContext context, String url, Object? error) =>
                 Image.asset(
@@ -244,8 +234,6 @@ class _PsNetworkImageWithUrlState extends State<PsNetworkImageWithUrl> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   placeholder: (BuildContext context, String url) {
                     return PsSquareProgressWidget();
                   },
@@ -258,9 +246,7 @@ class _PsNetworkImageWithUrlState extends State<PsNetworkImageWithUrl> {
             width: width,
             height: height,
             fit: widget.boxfit,
-            memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-            memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
-            imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
+            imageUrl: fullImagePath,
             errorWidget: (BuildContext context, String url, Object? error) =>
                 Image.asset(
               'assets/images/placeholder_image.png',
@@ -547,8 +533,6 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
                       width: width,
                       height: height,
                       fit: widget.boxfit,
-                      memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                      memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                       placeholder: (BuildContext context, String url) {
                         return PsSquareProgressWidget();
                       },
@@ -561,8 +545,6 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
                 width: width,
                 height: height,
                 fit: widget.boxfit,
-                memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                 imageUrl: fullImagePath,
                 errorWidget:
                     (BuildContext context, String url, Object? error) =>
@@ -588,8 +570,6 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
                         width: width,
                         height: height,
                         fit: widget.boxfit,
-                        memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                        memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                         placeholder: (BuildContext context, String url) {
                           return PsSquareProgressWidget();
                         },
@@ -602,8 +582,6 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
                   errorWidget:
                       (BuildContext context, String url, Object? error) =>
@@ -708,8 +686,6 @@ class _PsNetworkCircleImageForUserState
                       width: width,
                       height: height,
                       fit: widget.boxfit,
-                      memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                      memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                       placeholder: (BuildContext context, String url) {
                         return PsSquareProgressWidget();
                       },
@@ -722,8 +698,6 @@ class _PsNetworkCircleImageForUserState
                 width: width,
                 height: height,
                 fit: widget.boxfit,
-                memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                 imageUrl: fullImagePath,
                 errorWidget:
                     (BuildContext context, String url, Object? error) =>
@@ -749,8 +723,6 @@ class _PsNetworkCircleImageForUserState
                         width: width,
                         height: height,
                         fit: widget.boxfit,
-                        memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                        memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                         placeholder: (BuildContext context, String url) {
                           return PsSquareProgressWidget();
                         },
@@ -763,8 +735,6 @@ class _PsNetworkCircleImageForUserState
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
                   errorWidget:
                       (BuildContext context, String url, Object? error) =>
@@ -956,8 +926,6 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
                       width: width,
                       height: height,
                       fit: widget.boxfit,
-                      memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                      memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                       placeholder: (BuildContext context, String url) {
                         return PsSquareProgressWidget();
                       },
@@ -970,8 +938,6 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
                 width: width,
                 height: height,
                 fit: widget.boxfit,
-                memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                 imageUrl: fullImagePath,
                 errorWidget:
                     (BuildContext context, String url, Object? error) =>
@@ -998,8 +964,6 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
                         width: width,
                         height: height,
                         fit: widget.boxfit,
-                        memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                        memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                         placeholder: (BuildContext context, String url) {
                           return PsSquareProgressWidget();
                         },
@@ -1012,10 +976,7 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
-                  imageUrl:
-                      '${PsConfig.ps_app_image_url}${widget.defaultIcon?.imgPath}',
+                  imageUrl: fullImagePath,
                   errorWidget:
                       (BuildContext context, String url, Object? error) =>
                           Image.asset(
@@ -1114,10 +1075,6 @@ class _PsNetworkIconState extends State<PsNetworkIcon> {
                   width: width,
                   height: height,
                   fit: widget.boxfit,
-                  // MODIFICATION : Optimisation mémoire par sous-échantillonnage (Bitmap Optimization)
-                  // On limite la taille de l'image en mémoire à la taille d'affichage réelle.
-                  memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-                  memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
                   placeholder: (BuildContext context, String url) {
                     return PsSquareProgressWidget();
                   },
@@ -1126,8 +1083,6 @@ class _PsNetworkIconState extends State<PsNetworkIcon> {
                       (BuildContext context, String url, Object? error) =>
                           Image.asset(
                     'assets/images/placeholder_image.png',
-                    // width: width,
-                    // height: height,
                     fit: widget.boxfit,
                   ),
                 );
@@ -1138,8 +1093,6 @@ class _PsNetworkIconState extends State<PsNetworkIcon> {
             width: width,
             height: height,
             fit: widget.boxfit,
-            memCacheWidth: (width! * MediaQuery.of(context).devicePixelRatio).round(),
-            memCacheHeight: (height! * MediaQuery.of(context).devicePixelRatio).round(),
             imageUrl: fullImagePath,
             errorWidget: (BuildContext context, String url, Object? error) =>
                 Image.asset(

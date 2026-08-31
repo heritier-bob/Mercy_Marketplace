@@ -54,6 +54,7 @@
   "product_detail__minimum_order": "Minimum Order is",
   "product_detail__messenger": "Messenger",
   "product_detail__whatsapp": "WhatsApp",
+  "product_detail__whatsapp_message": "Hello, I am interested in your product: %s\n%s",
   "product_detail__call_phone": "Call Phone",
   "basket_list__attributes": "Attributes",
   "basket_list__sub_total": "SubTotal",

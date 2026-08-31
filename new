@@ -1,8 +1,0 @@
-      'init_job_offer_product_provider': initSearchProductProvider(
-        context,
-        (SearchProductProvider pro) => _jobOfferProductProvider = pro,
-        productParameterHolder: ProductParameterHolder().getLatestParameterHolder()
-          ..searchTerm = Utils.getString(context, 'home__job_search_term') // Traduction ici aussi
-          ..orderBy = PsConst.FILTERING__ADDED_DATE
-          ..orderType = PsConst.FILTERING__DESC
-      ),

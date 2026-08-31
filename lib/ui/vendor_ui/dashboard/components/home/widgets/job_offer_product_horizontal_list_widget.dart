@@ -11,6 +11,7 @@ import '../../../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../../../core/vendor/provider/category/category_provider.dart';
 import '../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../core/vendor/provider/product/search_product_provider.dart';
+import '../../../../../../core/vendor/provider/user/user_provider.dart';
 import '../../../../../../core/vendor/repository/product_repository.dart';
 import '../../../../../../core/vendor/utils/ps_animation.dart';
 import '../../../../../../core/vendor/utils/utils.dart';
@@ -42,16 +43,28 @@ class _JobOfferProductHorizontalListWidgetState
     extends State<JobOfferProductHorizontalListWidget> {
   final ProductParameterHolder jobParameterHolder =
       ProductParameterHolder().getLatestParameterHolder();
+  
+  // MODIFICATION : Paramètres pour récupérer les bannières dynamiques
+  final ProductParameterHolder bannerParameterHolder =
+      ProductParameterHolder().getLatestParameterHolder();
 
   static const String _kJobCategoryId = '30';
+  static const String _kBannerSubCategoryId = '79'; // ID de la sous-catégorie pour les bannières
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    // Paramètres pour la liste complète (clic sur Voir tout ou sur une image)
     jobParameterHolder.orderBy = PsConst.FILTERING__ADDED_DATE;
     jobParameterHolder.orderType = PsConst.FILTERING__DESC;
     jobParameterHolder.catId = _kJobCategoryId;
+
+    // Paramètres pour le carousel (récupère uniquement les images de la sous-catégorie 79)
+    bannerParameterHolder.orderBy = PsConst.FILTERING__ADDED_DATE;
+    bannerParameterHolder.orderType = PsConst.FILTERING__DESC;
+    bannerParameterHolder.catId = _kJobCategoryId;
+    bannerParameterHolder.subCatId = _kBannerSubCategoryId;
   }
 
   void _loadJobData(SearchProductProvider productProvider) {
@@ -61,7 +74,7 @@ class _JobOfferProductHorizontalListWidgetState
 
     productProvider.loadDataList(
       reset: true,
-      requestBodyHolder: jobParameterHolder,
+      requestBodyHolder: bannerParameterHolder, // MODIFICATION : On charge les bannières
       requestPathHolder: RequestPathHolder(
         loginUserId: Utils.checkUserLoginId(valueHolder),
         languageCode: langProvider.currentLocale.languageCode,
@@ -85,33 +98,42 @@ class _JobOfferProductHorizontalListWidgetState
         },
         child: Consumer<CategoryProvider>(
           builder: (BuildContext context, CategoryProvider categoryProvider, Widget? child) {
-            return Selector<SearchProductProvider, _SearchViewModel>(
-              selector: (context, provider) => _SearchViewModel(
-                status: provider.currentStatus,
-                products: provider.productList.data,
-              ),
-              builder: (context, viewModel, child) {
-                final bool isAdmin = valueHolder.loginUserId == PsConst.ONE;
-                final List<Product> productList = _getFilteredProducts(viewModel.products);
+            return Consumer<UserProvider>(
+              builder: (BuildContext context, UserProvider userProvider, Widget? child) {
+                return Selector<SearchProductProvider, _SearchViewModel>(
+                  selector: (context, provider) => _SearchViewModel(
+                    status: provider.currentStatus,
+                    products: provider.productList.data,
+                  ),
+                  builder: (context, viewModel, child) {
+                    // MODIFICATION : Autorisation pour Admin (1), Recruteurs (4) et Partenaires (5)
+                    final bool canPostJob = userProvider.hasData && 
+                        (userProvider.user.data!.roleId == PsConst.ONE || 
+                         userProvider.user.data!.roleId == '4' || 
+                         userProvider.user.data!.roleId == '5');
 
-                return AnimatedBuilder(
-                  animation: widget.animationController!,
-                  builder: (BuildContext context, Widget? child) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: Transform(
-                        transform: Matrix4.translationValues(0.0, 50 * (1.0 - animation.value), 0.0),
-                        child: child,
+                    final List<Product> productList = _getFilteredProducts(viewModel.products);
+
+                    return AnimatedBuilder(
+                      animation: widget.animationController!,
+                      builder: (BuildContext context, Widget? child) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: Transform(
+                            transform: Matrix4.translationValues(0.0, 50 * (1.0 - animation.value), 0.0),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Column(
+                        children: <Widget>[
+                          _buildHeader(context, canPostJob, categoryProvider),
+                          _buildContent(context, viewModel.status, productList, canPostJob, categoryProvider),
+                          const SizedBox(height: PsDimens.space16),
+                        ],
                       ),
                     );
                   },
-                  child: Column(
-                    children: <Widget>[
-                      _buildHeader(context, isAdmin, categoryProvider),
-                      _buildContent(context, viewModel.status, productList, isAdmin, categoryProvider),
-                      const SizedBox(height: PsDimens.space16),
-                    ],
-                  ),
                 );
               },
             );
@@ -123,7 +145,7 @@ class _JobOfferProductHorizontalListWidgetState
 
   // --- Sous-widgets ---
 
-  Widget _buildHeader(BuildContext context, bool isAdmin, CategoryProvider categoryProvider) {
+  Widget _buildHeader(BuildContext context, bool canPostJob, CategoryProvider categoryProvider) {
     return Row(
       children: <Widget>[
         Expanded(
@@ -138,19 +160,29 @@ class _JobOfferProductHorizontalListWidgetState
             },
           ),
         ),
-        if (isAdmin)
+        if (canPostJob)
           Padding(
             padding: const EdgeInsets.only(right: 18.0),
-            child: IconButton(
-              icon: Icon(Icons.add_circle, color: PsColors.primary500, size: 32),
-              onPressed: () => _navigateToItemEntry(categoryProvider),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.file_present, color: PsColors.info500, size: 32),
+                  onPressed: () => Navigator.pushNamed(context, RoutePaths.csvImport),
+                  tooltip: 'Importer via CSV',
+                ),
+                IconButton(
+                  icon: Icon(Icons.add_circle, color: PsColors.primary500, size: 32),
+                  onPressed: () => _navigateToItemEntry(categoryProvider),
+                  tooltip: 'Ajouter une offre',
+                ),
+              ],
             ),
           ),
       ],
     );
   }
 
-  Widget _buildContent(BuildContext context, PsStatus status, List<Product> productList, bool isAdmin, CategoryProvider categoryProvider) {
+  Widget _buildContent(BuildContext context, PsStatus status, List<Product> productList, bool canPostJob, CategoryProvider categoryProvider) {
     if (status == PsStatus.BLOCK_LOADING) {
       return const SizedBox(height: 220, child: ShimmerItem());
     }
@@ -175,7 +207,7 @@ class _JobOfferProductHorizontalListWidgetState
         ],
       );
     }
-    return isAdmin ? _buildAdminEmptyState(context, categoryProvider) : _buildUserEmptyState(context);
+    return canPostJob ? _buildAdminEmptyState(context, categoryProvider) : _buildUserEmptyState(context);
   }
 
   Widget _buildDotsIndicator(List<Product> productList) {
@@ -204,9 +236,11 @@ class _JobOfferProductHorizontalListWidgetState
 
     return InkWell(
       onTap: () {
-        Navigator.pushNamed(context, RoutePaths.productDetail,
-            arguments: ProductDetailIntentHolder(
-                productId: product.id, heroTagImage: heroTagImage, heroTagTitle: heroTagTitle));
+        // MODIFICATION : Redirection vers la liste complète des offres au lieu du détail de l'article
+        Navigator.pushNamed(context, RoutePaths.filterProductList,
+            arguments: ProductListIntentHolder(
+                appBarTitle: 'home__job_offers_title'.tr,
+                productParameterHolder: jobParameterHolder));
       },
       child: Semantics(
         label: '${'home__job_offers_title'.tr}: ${product.title}',
@@ -223,37 +257,6 @@ class _JobOfferProductHorizontalListWidgetState
                   boxfit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(PsDimens.space12),
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Theme.of(context).primaryColor.withOpacity(0.8), Colors.transparent],
-                    stops: const [0.0, 0.5],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: PsDimens.space16,
-              left: PsDimens.space16,
-              right: PsDimens.space16,
-              child: Hero(
-                tag: heroTagTitle,
-                child: Material(
-                  color: Colors.transparent,
-                  child: Text(
-                    product.title ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold, color: PsColors.achromatic50),
-                  ),
                 ),
               ),
             ),
@@ -336,8 +339,8 @@ class _JobOfferProductHorizontalListWidgetState
   List<Product> _getFilteredProducts(List<Product>? data) {
     if (data == null) return [];
     return data
-        // MODIFICATION : Filtrage strict pour éviter les produits "vides" (sans ID, titre ou image)
-        .where((p) => p.id != null && p.id != '' && p.title != null && p.title != '' && p.defaultPhoto?.imgPath != null && p.defaultPhoto?.imgPath != '')
+        // MODIFICATION : On s'assure que seules les bannières de la sous-catégorie 79 s'affichent dans le carousel
+        .where((p) => p.subCatId == _kBannerSubCategoryId && p.id != null && p.id != '' && p.title != null && p.title != '' && p.defaultPhoto?.imgPath != null && p.defaultPhoto?.imgPath != '')
         .take(5)
         .toList();
   }

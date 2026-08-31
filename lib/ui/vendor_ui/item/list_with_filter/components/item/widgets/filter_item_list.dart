@@ -49,14 +49,21 @@ class _ItemListViewState extends State<ItemListView>
     valueHolder = Provider.of<PsValueHolder>(context, listen: false);
     final bool isLoading = _provider.currentStatus == PsStatus.BLOCK_LOADING;
     
-    // FILTRAGE STRICT : On exclut la catégorie 30 (Offres d'emploi)
+    // FILTRAGE STRICT : On exclut la catégorie 30 (Offres d'emploi) et la sous-catégorie 79 (Bannières)
     final List<Product> filteredList = <Product>[];
     if (_provider.hasData) {
       for (Product product in _provider.productList.data!) {
          // MODIFICATION : On autorise les produits avec un ID OU les publicités Google
          if ((product.id != null && product.id != '') || product.adType == PsConst.GOOGLE_AD_TYPE) {
             final String catId = product.catId?.toString() ?? '';
-            // On n'affiche les offres d'emploi QUE si on a explicitement choisi cette catégorie
+            final String subCatId = product.subCatId?.toString() ?? '';
+            
+            // 1. NE JAMAIS afficher la sous-catégorie 79 (Bannières) dans les listes de recherche
+            if (subCatId == '79') {
+                continue;
+            }
+
+            // 2. On n'affiche les offres d'emploi (Cat 30) QUE si on a explicitement choisi cette catégorie
             if (_provider.productParameterHolder.catId?.toString() != '30') {
                 if (catId != '30') {
                   filteredList.add(product);

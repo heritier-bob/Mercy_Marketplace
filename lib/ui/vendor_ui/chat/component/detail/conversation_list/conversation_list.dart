@@ -42,6 +42,7 @@ class ConversationList extends StatelessWidget {
     int _totalCount = 0;
 
     Future<void> _getTotalChildrenCount(String itemid) async {
+      // MODIFICATION : Utilisation de Get au lieu de listen pour une performance accrue au démarrage
       final DatabaseEvent event = await messagesRef
           .child(sessionId!)
           .orderByChild('itemId')
@@ -49,19 +50,19 @@ class ConversationList extends StatelessWidget {
           .once();
 
       final DataSnapshot snapshot = event.snapshot;
-      final Map<dynamic, dynamic>? data =
-          snapshot.value as Map<dynamic, dynamic>?;
+      final dynamic data = snapshot.value;
 
-      _totalCount = data != null ? data.length : 0;
-      _totalCount--;
+      if (data is Map) {
+        _totalCount = data.length - 1;
+      } else {
+        _totalCount = 0;
+      }
 
       chatHistoryListProvider.setTotalCount(_totalCount);
     }
 
-    // ignore: always_specify_types
-    Future.delayed(const Duration(milliseconds: 2000)).then((_) {
-      _getTotalChildrenCount(itemDetail.id!);
-    });
+    // MODIFICATION : Déclenchement immédiat au lieu d'attendre 2 secondes
+    _getTotalChildrenCount(itemDetail.id!);
 
     return Flexible(
       child: Container(
@@ -74,12 +75,14 @@ class ConversationList extends StatelessWidget {
               .equalTo(itemDetail.id),
           reverse: _anchorToBottom,
           sort: (DataSnapshot a, DataSnapshot b) {
-            return Message()
-                .fromMap(b.value)!
-                .addedDateTimeStamp // ['addedDate']
-                .toString()
-                .compareTo(
-                    Message().fromMap(a.value)!.addedDateTimeStamp.toString());
+            // OPTIMISATION : Accès direct à la valeur brute pour éviter le décodage JSON/Object à chaque comparaison (très lent)
+            final Map<dynamic, dynamic>? valA = a.value as Map<dynamic, dynamic>?;
+            final Map<dynamic, dynamic>? valB = b.value as Map<dynamic, dynamic>?;
+            
+            final dynamic addedA = valA?['addedDate'];
+            final dynamic addedB = valB?['addedDate'];
+            
+            return addedB.toString().compareTo(addedA.toString());
           },
           itemBuilder: (BuildContext context, DataSnapshot snapshot,
               Animation<double> animation, int index) {
