@@ -61,14 +61,11 @@ class AdsStartDateDropDownWidgetState
                                 }, locale: LocaleType.en);
                                 if (itemPaidHistoryProvider.selectedDateTime !=
                                     null) {
+                                  final DateTime selectedDateTime =
+                                  itemPaidHistoryProvider.selectedDateTime!;
+
                                   itemPaidHistoryProvider.selectedDate =
-                                      DateFormat.yMMMMd('fr_FR').format(
-                                              itemPaidHistoryProvider
-                                                  .selectedDateTime!) +
-                                          ' ' +
-                                          DateFormat.Hms('fr_FR').format(
-                                              itemPaidHistoryProvider
-                                                  .selectedDateTime!);
+                                      DateFormat('dd/MM/yyyy HH:mm').format(selectedDateTime);
                                 }
                                 setState(() {
                                   startDateController.text =
@@ -87,7 +84,7 @@ class AdsStartDateDropDownWidgetState
                             bottom: PsDimens.space8,
                           ),
                           border: InputBorder.none,
-                          hintText: '2020-10-2 3:00 PM',
+                          hintText: 'JJ/MM/AAAA HH:mm',
                           hintStyle: Theme.of(context)
                               .textTheme
                               .bodyMedium!

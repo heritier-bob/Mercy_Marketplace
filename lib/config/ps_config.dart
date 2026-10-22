@@ -11,7 +11,7 @@ class PsConfig {
   /// AppVersion
   /// For your app, you need to change according based on your app version
 
-  static const String app_version = '1.6.1';
+  static const String app_version = '1.6.3';
 
   ///
   /// Bearer Token
@@ -28,6 +28,21 @@ class PsConfig {
       
 
   static const String ps_app_url = ps_core_url + '/api/v1.0/'; 
+
+  ///
+  /// CinetPay Configurations
+  ///
+  static const String cinetpayApiKey = 'YOUR_CINETPAY_API_KEY';
+  static const String cinetpayApiPassword = '#Mbanji0971978734';
+
+  ///
+  /// MaishaPay Configurations
+  ///
+  static const String maishapayApiKey =
+      r'MP-SBPK-Zx9UREcbd10ED2YICa$ypK$NX80mb25xRvF$m014kiQXo$1/MibfLJ3aWRtJV24Jui/$kwIeOIr89g$tpKxKUzyyWj9E1Kl03wz.PAY.11BCySbOuhelXq8R';
+  static const String maishapaySecretKey =
+      r'MP-SBPK-XDfUFug.tm3gZHIFGW2h$f5no3L0/CDSRQXm$3TkwqqC11JMsC2SQ/sCrW02$Ugo3BKm5yHTdD2bOM5mUNqjTE3$Q$0sLbS$TElzyfqibfgrNcqBkiZcSrGf';
+  static const String maishapayMerchantId = '003536';
 
   static const String ps_app_image_url =
       ps_core_url + '/public/storage/PSX_MPC/uploads/';

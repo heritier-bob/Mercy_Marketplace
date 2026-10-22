@@ -42,7 +42,7 @@ class ProductHorizontalListItem extends StatelessWidget {
       margin: const EdgeInsets.only(
         right: PsDimens.space4,
       ),
-      width: PsDimens.space180,
+      width: PsDimens.space220,
       child: isLoading
           ? const ShimmerItem()
           : InkWell(
@@ -83,7 +83,7 @@ class ProductHorizontalListItem extends StatelessWidget {
                                       '$tagKey${product.id}${PsConst.HERO_TAG__IMAGE}',
                                   defaultPhoto: product.defaultPhoto,
                                   boxfit: BoxFit.cover,
-                                  imageAspectRation: PsConst.Aspect_Ratio_2x,
+                                  imageAspectRation: PsConst.Aspect_Ratio_1x,
                                   onTap: () {
                                     onDetailClick(context, addToCartProvider,
                                         valueHolder);

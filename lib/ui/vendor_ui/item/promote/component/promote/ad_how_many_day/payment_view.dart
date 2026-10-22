@@ -16,6 +16,7 @@ import '../../../../../../../config/ps_colors.dart';
 import '../../../../../../../config/ps_config.dart';
 import '../../../../../../../core/vendor/utils/utils.dart';
 import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_day/widgets/flutterwave_button.dart';
+import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_day/widgets/maishapay_button.dart';
 import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_day/widgets/offline_payment_button.dart';
 import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_day/widgets/pay_stack_button.dart';
 import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_day/widgets/paypal_button.dart';
@@ -210,6 +211,16 @@ class _ItemPromoteViewState extends State<PaymemtView>
                                   userProvider: widget.userProvider),
                             if (widget.appInfoProvider!.isFlutterwaveEnabled)
                               _dividerWidget,
+                            CustomMaishaPayButton(
+                                amount: widget.amount,
+                                selectedDate: widget.date,
+                                selectedTime: widget.time,
+                                howManyDay: widget.day,
+                                product: widget.product,
+                                provider: widget.itemPaidHistoryProvider,
+                                appProvider: widget.appInfoProvider,
+                                userProvider: widget.userProvider),
+                            _dividerWidget,
                           ],
                         ),
                         builder: (BuildContext context, Widget? child) {

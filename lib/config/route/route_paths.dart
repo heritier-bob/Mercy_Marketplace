@@ -164,6 +164,7 @@ class RoutePaths {
   static const String billingPhoneCountryCode = '/billingPhoneCountryCode';
   static const String vendorCreditCard = '/vendorCreditCard';
   static const String vendorPayStack = '/vendorPayStack';
+  static const String cinetPaySeamless = '/cinetPaySeamless';
   static const String addToCart = '/addToCart';
 
   static const String shippingAddressListView = '/shippingAddressListView';

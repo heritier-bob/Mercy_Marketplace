@@ -88,7 +88,7 @@ class ProductVeticalListItem extends StatelessWidget {
                                       '$coreTagKey${product.id}${PsConst.HERO_TAG__IMAGE}',
                                   defaultPhoto: product.defaultPhoto,
                                   boxfit: BoxFit.cover,
-                                  imageAspectRation: PsConst.Aspect_Ratio_2x,
+                                  imageAspectRation: PsConst.Aspect_Ratio_1x,
                                   onTap: () {
                                     onDetailClick(context);
                                   },
@@ -223,15 +223,15 @@ class ProductVeticalListItem extends StatelessWidget {
                           Flexible(
                             child: Padding(
                               padding: const EdgeInsets.only(
-                                  top: PsDimens.space8,
-                                  right: PsDimens.space8,
-                                  left: PsDimens.space8),
+                                  top: PsDimens.space4,
+                                  right: PsDimens.space6,
+                                  left: PsDimens.space6),
                               child: Text(
                                 product.title ?? '',
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
                                 style: const TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -241,10 +241,10 @@ class ProductVeticalListItem extends StatelessWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.only(
-                            left: PsDimens.space8,
-                            right: PsDimens.space8,
-                            top: PsDimens.space4,
-                            bottom: PsDimens.space4),
+                            left: PsDimens.space6,
+                            right: PsDimens.space6,
+                            top: PsDimens.space2,
+                            bottom: PsDimens.space2),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
@@ -252,77 +252,18 @@ class ProductVeticalListItem extends StatelessWidget {
                               product: product,
                               tagKey: coreTagKey!,
                             ),
-                            // Row(
-                            //   children: <Widget>[
-                            //     Column(
-                            //       crossAxisAlignment: CrossAxisAlignment.start,
-                            //       children: <Widget>[
-                            //         PsHero(
-                            //           tag:
-                            //               '$coreTagKey${product.id}$PsConst.HERO_TAG__UNIT_PRICE',
-                            //           flightShuttleBuilder:
-                            //               Utils.flightShuttleBuilder,
-                            //           child: Material(
-                            //               type: MaterialType.transparency,
-                            //               child: Text(
-                            //                 !showDiscount
-                            //                     ? product.originalPrice !=
-                            //                                 '0' &&
-                            //                             product.originalPrice !=
-                            //                                 ''
-                            //                         ? '${product.itemCurrency!.currencySymbol}${' '}${Utils.getPriceFormat(product.originalPrice!, valueHolder.priceFormat!)}'
-                            //                         : 'item_price_free'.tr
-                            //                     : '${product.itemCurrency!.currencySymbol}${' '}${Utils.getPriceFormat(product.currentPrice!, valueHolder.priceFormat!)}',
-                            //                 textAlign: TextAlign.start,
-                            //                 style: Theme.of(context)
-                            //                     .textTheme
-                            //                     .bodyMedium!
-                            //                     .copyWith(
-                            //                         fontSize: 15, color: Theme.of(context).primaryColor),
-                            //               )),
-                            //         ),
-                            //         Visibility(
-                            //             maintainSize: true,
-                            //             maintainAnimation: true,
-                            //             maintainState: true,
-                            //             visible: showDiscount,
-                            //             child: Row(
-                            //               children: <Widget>[
-                            //                 Padding(
-                            //                   padding: const EdgeInsets.only(
-                            //                       bottom: PsDimens.space4),
-                            //                   child: Text(
-                            //                     '${product.itemCurrency!.currencySymbol}${Utils.getPriceFormat(product.originalPrice!, valueHolder.priceFormat!)}  ',
-                            //                     textAlign: TextAlign.start,
-                            //                     style: Theme.of(context)
-                            //                         .textTheme
-                            //                         .bodyMedium!
-                            //                         .copyWith(
-                            //                             color: Utils.isLightMode(context) ? PsColors.text600 : PsColors.text300,
-                            //                             decoration:
-                            //                                 TextDecoration
-                            //                                     .lineThrough,
-                            //                             fontSize: 12),
-                            //                   ),
-                            //                 ),
-                            //               ],
-                            //             ))
-                            //       ],
-                            //     ),
-                            //   ],
-                            // ),
                             Row(
                               children: <Widget>[
                                 Icon(
                                   Icons.location_on_outlined,
-                                  size: 12,
+                                  size: 11,
                                   color: Utils.isLightMode(context) ? PsColors.text500 : PsColors.text400,
                                 ),
                                 Expanded(
                                     child: Padding(
                                         padding: const EdgeInsets.only(
-                                            left: PsDimens.space4,
-                                            right: PsDimens.space4),
+                                            left: PsDimens.space2,
+                                            right: PsDimens.space2),
                                         child: Text(
                                             valueHolder.isSubLocation ==
                                                     PsConst.ONE
@@ -342,7 +283,7 @@ class ProductVeticalListItem extends StatelessWidget {
                                                 .textTheme
                                                 .bodySmall!
                                                 .copyWith(
-                                                    fontSize: 12,
+                                                    fontSize: 10.5,
                                                     color: Utils.isLightMode(context) ? PsColors.text500 : PsColors.text400,)))),
                               ],
                             ),
@@ -356,23 +297,21 @@ class ProductVeticalListItem extends StatelessWidget {
                             else if (valueHolder.isShowOwnerInfo!)
                               Padding(
                                 padding: const EdgeInsets.only(
-                                  left: PsDimens.space4,
-                                  right: PsDimens.space12,
-                                  top: PsDimens.space8,
+                                  left: PsDimens.space2,
+                                  right: PsDimens.space6,
+                                  top: PsDimens.space2,
                                 ),
                                 child: Row(
                                   children: <Widget>[
                                     Stack(children: <Widget>[
                                       Container(
                                         child: SizedBox(
-                                          width: PsDimens.space40,
-                                          height: PsDimens.space40,
+                                          width: PsDimens.space28,
+                                          height: PsDimens.space28,
                                           child: PsNetworkCircleImageForUser(
                                             photoKey: '',
                                             imagePath:
                                                 product.user?.userCoverPhoto,
-                                            // width: PsDimens.space40,
-                                            // height: PsDimens.space40,
                                             boxfit: BoxFit.cover,
                                             onTap: () {
                                               onDetailClick(context);
@@ -387,12 +326,12 @@ class ProductVeticalListItem extends StatelessWidget {
                                           child: BluemarkIcon(),
                                         ),
                                     ]),
-                                    const SizedBox(width: PsDimens.space8),
+                                    const SizedBox(width: PsDimens.space6),
                                     Expanded(
                                       child: Padding(
                                         padding: const EdgeInsets.only(
-                                            bottom: PsDimens.space8,
-                                            top: PsDimens.space8),
+                                            bottom: PsDimens.space2,
+                                            top: PsDimens.space2),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -414,7 +353,10 @@ class ProductVeticalListItem extends StatelessWidget {
                                                           TextOverflow.ellipsis,
                                                       style: Theme.of(context)
                                                           .textTheme
-                                                          .bodyLarge),
+                                                          .bodySmall!
+                                                          .copyWith(
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.w600)),
                                                 ),
                                               ],
                                             ),
@@ -422,7 +364,10 @@ class ProductVeticalListItem extends StatelessWidget {
                                                 textAlign: TextAlign.start,
                                                 style: Theme.of(context)
                                                     .textTheme
-                                                    .bodySmall!.copyWith(color: Utils.isLightMode(context) ? PsColors.text500 : PsColors.text400))
+                                                    .bodySmall!
+                                                    .copyWith(
+                                                        fontSize: 9.5,
+                                                        color: Utils.isLightMode(context) ? PsColors.text500 : PsColors.text400))
                                           ],
                                         ),
                                       ),
@@ -430,9 +375,6 @@ class ProductVeticalListItem extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            const SizedBox(
-                              height: PsDimens.space6,
-                            ),
                           ],
                         ),
                       ),

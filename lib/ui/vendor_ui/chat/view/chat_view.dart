@@ -182,15 +182,19 @@ class _ChatViewState extends State<ChatView>
   @override
   void initState() {
     super.initState();
-    Firebase.initializeApp();
-    final FirebaseDatabase database =
-        FirebaseDatabase.instance; // (app: Utils.firebaseApp!);
-    _messagesRef = database.ref().child('Message');
-    _chatRef = database.ref().child('Current_Chat_With');
-    _userPresence = database.ref().child('User_Presence');
+    try {
+      Firebase.initializeApp();
+      final FirebaseDatabase database = FirebaseDatabase.instance;
+      _messagesRef = database.ref().child('Message');
+      _chatRef = database.ref().child('Current_Chat_With');
+      _userPresence = database.ref().child('User_Presence');
 
-    database.setPersistenceEnabled(true);
-    database.setPersistenceCacheSizeBytes(10000000);
+      database.setPersistenceEnabled(true);
+      database.setPersistenceCacheSizeBytes(10000000);
+    } catch (e) {
+      print('Firebase Init Notice: $e');
+    }
+
     animationController =
         AnimationController(duration: PsConfig.animation_duration, vsync: this);
     WidgetsBinding.instance.addObserver(this);
@@ -198,17 +202,17 @@ class _ChatViewState extends State<ChatView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // user returned to our app
-    } else if (state == AppLifecycleState.inactive) {
-      _chatRef.child(psValueHolder.loginUserId!).remove();
-      // app is inactive
-    } else if (state == AppLifecycleState.paused) {
-      _chatRef.child(psValueHolder.loginUserId!).remove();
-
-      // user is about quit our app temporally
-    } else if (state == AppLifecycleState.detached) {
-      // app suspended (not used in iOS)
+    try {
+      if (state == AppLifecycleState.resumed) {
+        // user returned to our app
+      } else if (state == AppLifecycleState.inactive ||
+          state == AppLifecycleState.paused) {
+        if (psValueHolder.loginUserId != null) {
+          _chatRef.child(psValueHolder.loginUserId!).remove();
+        }
+      }
+    } catch (e) {
+      print('Firebase Lifecycle Notice: $e');
     }
   }
 
@@ -216,9 +220,13 @@ class _ChatViewState extends State<ChatView>
   void dispose() {
     super.dispose();
 
-    if (mounted) {
-      _chatRef.child(psValueHolder.loginUserId!).remove();
-      _userPresence.child(psValueHolder.loginUserId!).remove();
+    try {
+      if (mounted && psValueHolder.loginUserId != null) {
+        _chatRef.child(psValueHolder.loginUserId!).remove();
+        _userPresence.child(psValueHolder.loginUserId!).remove();
+      }
+    } catch (e) {
+      print('Firebase Dispose Notice: $e');
     }
 
     WidgetsBinding.instance.removeObserver(this);
@@ -287,43 +295,50 @@ class _ChatViewState extends State<ChatView>
         otherUserId = widget.buyerUserId;
       }
 
-      _insertSenderAndReceiverToFireBase(sessionId, widget.itemId, otherUserId,
-          psValueHolder.loginUserId!, psValueHolder.loginUserName);
-    }
-    _chatRef.child(otherUserId!).onValue.listen((DatabaseEvent event) {
-      if (event.snapshot.value == null) {
-        if (isActive == null || isActive != ChatUserStatus.offline && mounted) {
-          setState(() {
-            status = 'chat_view__status_offline'.tr;
-            isActive = ChatUserStatus.offline;
-          });
-        }
-      } else {
-        final Chat? chat =
-            Chat().fromMap(event.snapshot.value as Map<Object?, Object?>);
+      try {
+        _insertSenderAndReceiverToFireBase(sessionId, widget.itemId, otherUserId,
+            psValueHolder.loginUserId!, psValueHolder.loginUserName);
 
-        itemId = chat?.itemId;
+        _chatRef.child(otherUserId!).onValue.listen((DatabaseEvent event) {
+          if (event.snapshot.value == null) {
+            if (isActive == null || isActive != ChatUserStatus.offline && mounted) {
+              setState(() {
+                status = 'chat_view__status_offline'.tr;
+                isActive = ChatUserStatus.offline;
+              });
+            }
+          } else {
+            final Chat? chat =
+                Chat().fromMap(event.snapshot.value as Map<Object?, Object?>);
 
-        final String? _receiverId = chat?.receiverId;
+            itemId = chat?.itemId;
 
-        if (_receiverId == psValueHolder.loginUserId &&
-            itemId == widget.itemId) {
-          if (isActive != ChatUserStatus.active && mounted) {
-            setState(() {
-              status = 'chat_view__status_active'.tr;
-              isActive = ChatUserStatus.active;
-            });
+            final String? _receiverId = chat?.receiverId;
+
+            if (_receiverId == psValueHolder.loginUserId &&
+                itemId == widget.itemId) {
+              if (isActive != ChatUserStatus.active && mounted) {
+                setState(() {
+                  status = 'chat_view__status_active'.tr;
+                  isActive = ChatUserStatus.active;
+                });
+              }
+            } else {
+              if (isActive != ChatUserStatus.in_active && mounted) {
+                setState(() {
+                  status = 'chat_view__status_inactive'.tr;
+                  isActive = ChatUserStatus.in_active;
+                });
+              }
+            }
           }
-        } else {
-          if (isActive != ChatUserStatus.in_active) {
-            setState(() {
-              status = 'chat_view__status_inactive'.tr;
-              isActive = ChatUserStatus.in_active;
-            });
-          }
-        }
+        }, onError: (Object error) {
+          print('Firebase Chat Listen Error: $error');
+        });
+      } catch (e) {
+        print('Firebase Chat Listen Exception: $e');
       }
-    });
+    }
 
     final Widget _chatHeaderImageAndText = Padding(
       padding: Directionality.of(context) == TextDirection.rtl
@@ -644,29 +659,31 @@ class _ChatViewState extends State<ChatView>
     String sessionId,
     int type,
   ) async {
-    final Message messages = Message();
-    messages.addedDate = Utils.getTimeStamp();
-    messages.id = id;
-    messages.isSold = isSold;
-    messages.isUserBought = isUserBought;
-    messages.isBlocked = isBlocked;
-    messages.itemId = itemId;
-    messages.message = message;
-    messages.offerStatus = offerStatus;
-    messages.sendByUserId = sendByUserId;
-    messages.sessionId = sessionId;
-    messages.type = type;
+    try {
+      final Message messages = Message();
+      messages.addedDate = Utils.getTimeStamp();
+      messages.id = id;
+      messages.isSold = isSold;
+      messages.isUserBought = isUserBought;
+      messages.isBlocked = isBlocked;
+      messages.itemId = itemId;
+      messages.message = message;
+      messages.offerStatus = offerStatus;
+      messages.sendByUserId = sendByUserId;
+      messages.sessionId = sessionId;
+      messages.type = type;
 
-    final String newkey = _messagesRef.child(sessionId).push().key!;
-    messages.id = newkey;
-    // Add / Update
-    _messagesRef
-        .child(sessionId)
-        .child(newkey)
-        .set(messages.toInsertMap(messages));
-    // if (isActive != ChatUserStatus.active) {
-    //   await pushNoti();
-    // }
+      final String? newkey = _messagesRef.child(sessionId).push().key;
+      if (newkey != null) {
+        messages.id = newkey;
+        _messagesRef
+            .child(sessionId)
+            .child(newkey)
+            .set(messages.toInsertMap(messages));
+      }
+    } catch (e) {
+      print('Firebase Insert Notice: $e');
+    }
   }
 
   Future<void> _deleteDataToFireBase(

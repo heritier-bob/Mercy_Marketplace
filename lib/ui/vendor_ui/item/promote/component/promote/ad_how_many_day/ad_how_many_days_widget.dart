@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../../../../../config/route/route_paths.dart';
 import '../../../../../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../../../../../core/vendor/provider/app_info/app_info_provider.dart';
@@ -15,252 +17,347 @@ import '../../../../../../custom_ui/item/promote/component/promote/ad_how_many_d
 import '../../../../../common/dialog/warning_dialog_view.dart';
 
 class AdsHowManyDayWidget extends StatefulWidget {
-  const AdsHowManyDayWidget(
-      {Key? key, required this.product, required this.tokenProvider})
-      : super(key: key);
+  const AdsHowManyDayWidget({
+    Key? key,
+    required this.product,
+    required this.tokenProvider,
+  }) : super(key: key);
 
   final Product product;
   final TokenProvider? tokenProvider;
+
   @override
-  State<StatefulWidget> createState() {
-    return AdsHowManyDayWidgetState();
-  }
+  State<AdsHowManyDayWidget> createState() =>
+      AdsHowManyDayWidgetState();
 }
 
-class AdsHowManyDayWidgetState extends State<AdsHowManyDayWidget> {
-  TextEditingController getEnterDateCountController = TextEditingController();
-  bool getDefaultChoiceDate = true;
-  bool getFirstChoiceDate = false;
-  bool getSecondChoiceDate = false;
-  bool getThirdChoiceDate = false;
-  bool getFourthChoiceDate = false;
-  bool getFifthChoiceDate = false;
-
-  late double amountByFirstChoice;
-  late double amountBySecondChoice;
-  late double amountByThirdChoice;
-  late double amountByFourthChoice;
-  late double amountByDay;
+class AdsHowManyDayWidgetState
+    extends State<AdsHowManyDayWidget> {
+  final TextEditingController getEnterDateCountController =
+  TextEditingController();
 
   late PsValueHolder psValueHolder;
   late ItemPromotionProvider provider;
-  late AppInfoProvider appInfoprovider;
+  late AppInfoProvider appInfoProvider;
   late UserProvider userProvider;
+
+  double amountByFirstChoice = 0;
+  double amountBySecondChoice = 0;
+  double amountByThirdChoice = 0;
+  double amountByFourthChoice = 0;
+
+  /// Converts numeric strings safely.
+  /// Supports both "100.50" and "100,50".
+  double? _parseNumber(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+
+    final String normalized =
+    value.trim().replaceAll(',', '.');
+
+    final double? result = double.tryParse(normalized);
+
+    if (result == null || !result.isFinite) {
+      return null;
+    }
+
+    return result;
+  }
+
+  /// Returns a configured promotion duration as a positive integer.
+  int? _parseDays(String? value) {
+    final double? parsed = _parseNumber(value);
+
+    if (parsed == null ||
+        parsed <= 0 ||
+        parsed != parsed.floorToDouble()) {
+      return null;
+    }
+
+    return parsed.toInt();
+  }
+
+  @override
+  void dispose() {
+    getEnterDateCountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     psValueHolder = Provider.of<PsValueHolder>(context);
-    userProvider = Provider.of<UserProvider>(context, listen: false);
-    provider = Provider.of<ItemPromotionProvider>(context, listen: false);
-    appInfoprovider = Provider.of<AppInfoProvider>(context, listen: false);
-    return Consumer<AppInfoProvider>(builder:
-        (BuildContext context, AppInfoProvider appInfoprovider, Widget? child) {
-      return Consumer<UserProvider>(builder:
-          (BuildContext context, UserProvider userProvider, Widget? child) {
-        if (appInfoprovider.appInfo.data == null) {
-          return const SizedBox();
-        } else {
-          final String oneDay = appInfoprovider.pricePerOneDay;
+    provider = Provider.of<ItemPromotionProvider>(
+      context,
+      listen: false,
+    );
+    userProvider = Provider.of<UserProvider>(
+      context,
+      listen: false,
+    );
 
-          amountByFirstChoice = double.parse(oneDay) *
-              double.parse(psValueHolder.promoteFirstChoiceDay!);
-          amountBySecondChoice = double.parse(oneDay) *
-              double.parse(psValueHolder.promoteSecondChoiceDay!);
-          amountByThirdChoice = double.parse(oneDay) *
-              double.parse(psValueHolder.promoteThirdChoiceDay!);
-          amountByFourthChoice = double.parse(oneDay) *
-              double.parse(psValueHolder.promoteFourthChoiceDay!);
+    return Consumer<AppInfoProvider>(
+      builder: (
+          BuildContext context,
+          AppInfoProvider currentAppInfo,
+          Widget? child,
+          ) {
+        appInfoProvider = currentAppInfo;
 
-          if (getDefaultChoiceDate) {
-            provider.amount = amountByFirstChoice.toString();
-            provider.howManyDay = psValueHolder.promoteFirstChoiceDay!;
-          }
+        if (currentAppInfo.appInfo.data == null) {
+          return const SizedBox.shrink();
+        }
 
-          return Container(
-            margin: const EdgeInsets.only(left: PsDimens.space16, right: 16, bottom: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Choisir le forfait'.tr,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall!
-                      .copyWith(fontSize: 14, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(
-                  height: 16,
-                ),
-                //First Choice or Default
-                CustomPromoteItem(
-                  onTap: onFirstItemTap,
-                  product: widget.product,
-                  day: psValueHolder.promoteFirstChoiceDay!,
-                  amount: amountByFirstChoice.toString(),
-                  //isCurrentSelected: getFirstChoiceDate || getDefaultChoiceDate,
-                ),
-                //Second Choice
-                CustomPromoteItem(
-                  onTap: onSecondItemTap,
-                  product: widget.product,
-                  day: psValueHolder.promoteSecondChoiceDay!,
-                  amount: amountBySecondChoice.toString(),
-                  //isCurrentSelected: getFirstChoiceDate || getDefaultChoiceDate,
-                ),
+        final double? pricePerDay =
+        _parseNumber(currentAppInfo.pricePerOneDay);
 
-                // //Third Choice
-                CustomPromoteItem(
-                  onTap: onThirdItemTap,
-                  product: widget.product,
-                  day: psValueHolder.promoteThirdChoiceDay!,
-                  amount: amountByThirdChoice.toString(),
-                ),
-                // //Fourth Choice
-                CustomPromoteItem(
-                  onTap: onFourthItemTap,
-                  day: psValueHolder.promoteFourthChoiceDay!,
-                  amount: amountByFourthChoice.toString(),
-                  product: widget.product,
-                ),
-                Row(
-                  children: <Widget>[
-                    const Flexible(
-                      child: Divider(
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    Text(
-                      'or'.tr,
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontSize: 12, fontWeight: FontWeight.w500),
-                    ),
-                    const SizedBox(
-                      width: 8,
-                    ),
-                    const Flexible(
-                      child: Divider(
-                        height: 1,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(
-                  height: 16,
-                ),
-                //Custom Choice
-                CustomCustomPromoteItem(
-                  getEnterDateCountController: getEnterDateCountController,
-                  //isCurrentSelected: getFifthChoiceDate,
-                  onTap: onCustomItemTap,
-                ),
-              ],
+        final int? firstDays =
+        _parseDays(psValueHolder.promoteFirstChoiceDay);
+        final int? secondDays =
+        _parseDays(psValueHolder.promoteSecondChoiceDay);
+        final int? thirdDays =
+        _parseDays(psValueHolder.promoteThirdChoiceDay);
+        final int? fourthDays =
+        _parseDays(psValueHolder.promoteFourthChoiceDay);
+
+        // Do not crash if the server returns invalid configuration.
+        if (pricePerDay == null ||
+            pricePerDay < 0 ||
+            firstDays == null ||
+            secondDays == null ||
+            thirdDays == null ||
+            fourthDays == null) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Configuration des forfaits invalide. '
+                  'Veuillez réessayer plus tard.',
             ),
           );
         }
-      });
-    });
+
+        amountByFirstChoice = pricePerDay * firstDays;
+        amountBySecondChoice = pricePerDay * secondDays;
+        amountByThirdChoice = pricePerDay * thirdDays;
+        amountByFourthChoice = pricePerDay * fourthDays;
+
+        return Container(
+          margin: const EdgeInsets.only(
+            left: PsDimens.space16,
+            right: 16,
+            bottom: 16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Choisir un forfait'.tr,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              CustomPromoteItem(
+                onTap: () => _selectPackage(
+                  days: firstDays,
+                  amount: amountByFirstChoice,
+                ),
+                product: widget.product,
+                day: firstDays.toString(),
+                amount: amountByFirstChoice.toString(),
+              ),
+
+              CustomPromoteItem(
+                onTap: () => _selectPackage(
+                  days: secondDays,
+                  amount: amountBySecondChoice,
+                ),
+                product: widget.product,
+                day: secondDays.toString(),
+                amount: amountBySecondChoice.toString(),
+              ),
+
+              CustomPromoteItem(
+                onTap: () => _selectPackage(
+                  days: thirdDays,
+                  amount: amountByThirdChoice,
+                ),
+                product: widget.product,
+                day: thirdDays.toString(),
+                amount: amountByThirdChoice.toString(),
+              ),
+
+              CustomPromoteItem(
+                onTap: () => _selectPackage(
+                  days: fourthDays,
+                  amount: amountByFourthChoice,
+                ),
+                product: widget.product,
+                day: fourthDays.toString(),
+                amount: amountByFourthChoice.toString(),
+              ),
+
+              Row(
+                children: <Widget>[
+                  const Expanded(
+                    child: Divider(height: 1),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'or'.tr,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Divider(height: 1),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              CustomCustomPromoteItem(
+                getEnterDateCountController:
+                getEnterDateCountController,
+                onTap: onCustomItemTap,
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
-  dynamic callPomoteDateTimeWarningDialog(BuildContext context) async {
-    showDialog<dynamic>(
-        context: context,
-        builder: (BuildContext context) {
-          return WarningDialog(
-            message: 'item_promote__choose_start_date'.tr,
-            onPressed: () {},
-          );
-        });
-  }
+  /// Checks that a promotion start date and time have been selected.
 
-  void onFirstItemTap() {
-    if (provider.selectedDate == '' || provider.selectedDate == null) {
+  bool _hasValidStartDate() {
+    final String? selectedDate = provider.selectedDate;
+    final DateTime? selectedTime = provider.selectedDateTime;
+
+    if (selectedDate == null ||
+        selectedDate.trim().isEmpty ||
+        selectedTime == null) {
       callPomoteDateTimeWarningDialog(context);
-    } else {
-      Navigator.pushNamed(context, RoutePaths.paymentView,
-          arguments: PromotePaymentIntentHolder(
-            product: widget.product,
-            date: provider.selectedDate!,
-            time: provider.selectedDateTime!,
-            day: psValueHolder.promoteFirstChoiceDay!,
-            amount: amountByFirstChoice.toString(),
-            appInfoProvider: appInfoprovider,
-            itemPaidHistoryProvider: provider,
-            userProvider: userProvider
-          ));
+      return false;
     }
+
+    return true;
   }
 
-  void onSecondItemTap() {
-    if (provider.selectedDate == '' || provider.selectedDate == null) {
-      callPomoteDateTimeWarningDialog(context);
-    } else {
-      Navigator.pushNamed(context, RoutePaths.paymentView,
-          arguments: PromotePaymentIntentHolder(
-            product: widget.product,
-            date: provider.selectedDate!,
-            time: provider.selectedDateTime!,
-            day: psValueHolder.promoteSecondChoiceDay!,
-            amount: amountBySecondChoice.toString(),
-             appInfoProvider: appInfoprovider,
-             itemPaidHistoryProvider: provider,
-              userProvider: userProvider
-          ));
+
+  /// Opens the payment screen with the selected package.
+  void _selectPackage({
+    required int days,
+    required double amount,
+  }) {
+    if (!_hasValidStartDate()) {
+      return;
     }
+
+    provider.amount = amount.toString();
+    provider.howManyDay = days.toString();
+
+    Navigator.pushNamed(
+      context,
+      RoutePaths.paymentView,
+      arguments: PromotePaymentIntentHolder(
+        product: widget.product,
+        date: provider.selectedDate!,
+        time: provider.selectedDateTime!,
+        day: days.toString(),
+        amount: amount.toString(),
+        appInfoProvider: appInfoProvider,
+        itemPaidHistoryProvider: provider,
+        userProvider: userProvider,
+      ),
+    );
   }
 
-  void onThirdItemTap() {
-    if (provider.selectedDate == '' || provider.selectedDate == null) {
-      callPomoteDateTimeWarningDialog(context);
-    } else {
-      Navigator.pushNamed(context, RoutePaths.paymentView,
-          arguments: PromotePaymentIntentHolder(
-            product: widget.product,
-            date: provider.selectedDate!,
-            time: provider.selectedDateTime!,
-            day: psValueHolder.promoteThirdChoiceDay!,
-            amount: amountByThirdChoice.toString(),
-             appInfoProvider: appInfoprovider,
-             itemPaidHistoryProvider: provider,
-              userProvider: userProvider
-          ));
-    }
-  }
-
-  void onFourthItemTap() {
-    if (provider.selectedDate == '' || provider.selectedDate == null) {
-      callPomoteDateTimeWarningDialog(context);
-    } else {
-      Navigator.pushNamed(context, RoutePaths.paymentView,
-          arguments: PromotePaymentIntentHolder(
-            product: widget.product,
-            date: provider.selectedDate!,
-            time: provider.selectedDateTime!,
-            day: psValueHolder.promoteFourthChoiceDay!,
-            amount: amountByFourthChoice.toString(),
-             appInfoProvider: appInfoprovider,
-             itemPaidHistoryProvider: provider,
-              userProvider: userProvider
-          ));
-    }
-  }
-
+  /// Opens the payment screen for a custom number of days.
   void onCustomItemTap() {
-    if (provider.selectedDate == '' || provider.selectedDate == null) {
-      callPomoteDateTimeWarningDialog(context);
-    } else {
-      Navigator.pushNamed(context, RoutePaths.paymentView,
-          arguments: PromotePaymentIntentHolder(
-              product: widget.product,
-              date: provider.selectedDate!,
-              time: provider.selectedDateTime!,
-              day: getEnterDateCountController.text,
-              amount: (double.parse(getEnterDateCountController.text) *
-                      double.parse(appInfoprovider.pricePerOneDay))
-                  .toString(),
-                   appInfoProvider: appInfoprovider,itemPaidHistoryProvider: provider, userProvider: userProvider));
+    if (!_hasValidStartDate()) {
+      return;
     }
+
+    final int? days = _parseDays(
+      getEnterDateCountController.text,
+    );
+
+    final double? pricePerDay =
+    _parseNumber(appInfoProvider.pricePerOneDay);
+
+    if (days == null) {
+      _showMessage(
+        'Veuillez saisir un nombre entier de jours valide.',
+      );
+      return;
+    }
+
+    if (pricePerDay == null || pricePerDay < 0) {
+      _showMessage(
+        'Le prix par jour est invalide. Réessayez plus tard.',
+      );
+      return;
+    }
+
+    final double amount = days * pricePerDay;
+
+    if (!amount.isFinite) {
+      _showMessage(
+        'Le montant calculé est invalide.',
+      );
+      return;
+    }
+
+    provider.amount = amount.toString();
+    provider.howManyDay = days.toString();
+
+    Navigator.pushNamed(
+      context,
+      RoutePaths.paymentView,
+      arguments: PromotePaymentIntentHolder(
+        product: widget.product,
+        date: provider.selectedDate!,
+        time: provider.selectedDateTime!,
+        day: days.toString(),
+        amount: amount.toString(),
+        appInfoProvider: appInfoProvider,
+        itemPaidHistoryProvider: provider,
+        userProvider: userProvider,
+      ),
+    );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  void callPomoteDateTimeWarningDialog(
+      BuildContext context,
+      ) {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return WarningDialog(
+          message: 'item_promote__choose_start_date'.tr,
+          onPressed: () {},
+        );
+      },
+    );
   }
 }

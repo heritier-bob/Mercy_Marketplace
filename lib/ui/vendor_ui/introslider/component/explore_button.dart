@@ -30,11 +30,8 @@ class ExploreButton extends StatelessWidget {
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5.0)),
         onPressed: () async {
-          if (provider.isCheckBoxSelect) {
-            await provider.replaceIsToShowIntroSlider(false);
-          } else {
-            await provider.replaceIsToShowIntroSlider(true);
-          }
+          // MODIFICATION : Désactiver l'intro slider après la première consultation
+          await provider.replaceIsToShowIntroSlider(false);
 
           if (!psValueHolder.isAggreTermsAndConditions && !fromSettingSlider) {
             Navigator.pushReplacementNamed(
@@ -49,12 +46,12 @@ class ExploreButton extends StatelessWidget {
             Navigator.pushReplacementNamed(context, RoutePaths.languagesetting);
           } else {
             if (psValueHolder.locationId != null) {
-              Navigator.pushNamed(
+              Navigator.pushReplacementNamed(
                 context,
                 RoutePaths.home,
               );
             } else {
-              Navigator.pushNamed(
+              Navigator.pushReplacementNamed(
                 context,
                 RoutePaths.itemLocationList,
               );

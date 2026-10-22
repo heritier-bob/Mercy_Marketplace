@@ -93,6 +93,8 @@ dependencies {
     implementation 'com.braintreepayments.api:drop-in:6.13.0'
     implementation("org.jfrog.cardinalcommerce.gradle:cardinalmobilesdk:2.2.7-2")
     implementation 'androidx.activity:activity:1.9.3' // Ajout de cette ligne
+    implementation 'com.android.billingclient:billing-ktx:8.0.0' // Google Play Billing Library 8.0.0+
+
 }
 
 configurations.all {

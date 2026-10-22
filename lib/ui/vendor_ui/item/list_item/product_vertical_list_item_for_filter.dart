@@ -78,14 +78,14 @@ class ProductVerticalListItemForFilter extends StatelessWidget {
                   children: <Widget>[
                     Container(
                       width: double.infinity,
-                      height: PsDimens.space160,
+                      height: PsDimens.space240,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(PsDimens.space4),
                         child: PsNetworkImage(
                           photoKey: '$coreTagKey${product.id}${PsConst.HERO_TAG__IMAGE}',
                           defaultPhoto: product.defaultPhoto,
                           boxfit: BoxFit.cover,
-                          imageAspectRation: PsConst.Aspect_Ratio_3x,
+                          imageAspectRation: PsConst.Aspect_Ratio_1x,
                           onTap: () => onDetailClick(context),
                         ),
                       ),

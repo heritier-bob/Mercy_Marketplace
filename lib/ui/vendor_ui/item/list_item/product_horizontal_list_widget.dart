@@ -46,8 +46,8 @@ class ProductHorizontalListWidget extends StatelessWidget {
     return Container(
         height: height ??
             (valueHolder.isShowOwnerInfo!
-                ? PsDimens.space280
-                : PsDimens.space220),
+                ? PsDimens.space340
+                : PsDimens.space280),
         margin: const EdgeInsets.only(left: PsDimens.space14),
         width: MediaQuery.of(context).size.width,
         child: ListView.builder(

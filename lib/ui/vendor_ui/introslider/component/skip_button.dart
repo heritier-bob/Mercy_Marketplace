@@ -4,6 +4,7 @@ import '../../../../../../core/vendor/provider/language/app_localization_provide
 
 import '../../../../config/route/route_paths.dart';
 import '../../../../core/vendor/constant/ps_dimens.dart';
+import '../../../../core/vendor/provider/user/user_provider.dart';
 import '../../../../core/vendor/utils/utils.dart';
 import '../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 
@@ -13,13 +14,17 @@ class SkipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final PsValueHolder psValueHolder = Provider.of<PsValueHolder>(context);
+    final UserProvider userProvider = Provider.of<UserProvider>(context, listen: false);
     return Padding(
       padding: const EdgeInsets.only(
           right: PsDimens.space16,
           top: PsDimens.space32,
           left: PsDimens.space16),
       child: InkWell(
-          onTap: () {
+          onTap: () async {
+            // MODIFICATION : Ne plus réafficher l'intro slider au prochain démarrage
+            await userProvider.replaceIsToShowIntroSlider(false);
+
             if (!psValueHolder.isAggreTermsAndConditions &&
                 !fromSettingSlider) {
               Navigator.pushReplacementNamed(

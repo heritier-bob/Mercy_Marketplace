@@ -32,11 +32,16 @@ Future<void> configure() async {
   // Démarrer l'initialisation d'AdMob le plus tôt possible en parallèle
   unawaited(MobileAds.instance.initialize());
 
-  await AppLocalization.instance.ensureInitialized();  
+  // Initialisation en parallèle de la localisation et de Firebase pour accélérer le démarrage
+  await Future.wait<dynamic>([
+    AppLocalization.instance.ensureInitialized(),
+    _initFirebase(),
+  ]);
+}
 
+Future<void> _initFirebase() async {
   try {
     await Firebase.initializeApp(
-      //name: 'psx-multipurpose-classified-app',
       options: Platform.isIOS
           ? const FirebaseOptions(
               appId: PsConfig.iosGoogleAppId,
@@ -57,37 +62,41 @@ Future<void> configure() async {
         androidProvider:
             kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity);
   } catch (e) {
-
     Utils.psPrint(e.toString());
   }
-
-  // FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-  // FirebaseMessaging.onBackgroundMessage(Utils.myBackgroundMessageHandler);
-
-  // NativeAdmob(adUnitID: Utils.getAdAppId());
 }
 
 Future<void> main() async {
-  // add this, and it should be the first line in main method
-  // WidgetsFlutterBinding.ensureInitialized();
-  // await AppLocalization.instance.ensureInitialized();
   await configure();
 
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   if (prefs.getString('codeC') == null) {
-    await prefs.setString('codeC', '');
-    await prefs.setString('codeL', '');
+    unawaited(prefs.setString('codeC', ''));
+    unawaited(prefs.setString('codeL', ''));
   }
 
   // MODIFICATION : Forcer l'activation des notifications par défaut si non défini
   if (prefs.getBool('noti_setting') == null) {
-    await prefs.setBool('noti_setting', true);
+    unawaited(prefs.setBool('noti_setting', true));
   }
 
-  // WidgetsFlutterBinding.ensureInitialized();
+  PsConfig.showLog = kDebugMode;
 
-  // MODIFICATION : Demande de permission pour les notifications sur tous les types d'appareils (Android 13+ et iOS)
-  FirebaseMessaging.instance.requestPermission(
+  // Lancer l'application immédiatement sans bloquer le rendu de l'interface
+  runApp(PSApp());
+
+  // Exécuter les services non essentiels (Caméra, Notifications FCM, Apple Sign-In) en arrière-plan
+  unawaited(_initNonEssentialServices());
+}
+
+Future<void> _initNonEssentialServices() async {
+  // Check Apple Sign-In (iOS uniquement)
+  if (Platform.isIOS) {
+    await Utils.checkAppleSignInAvailable();
+  }
+
+  // Configuration des notifications Firebase
+  unawaited(FirebaseMessaging.instance.requestPermission(
     alert: true,
     announcement: false,
     badge: true,
@@ -95,29 +104,20 @@ Future<void> main() async {
     criticalAlert: false,
     provisional: false,
     sound: true,
-  );
+  ));
 
-  /// Update the foreground notification presentation options to allow
-  /// heads up notifications on all platforms.
-  await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+  unawaited(FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
     alert: true,
     badge: true,
     sound: true,
-  );
+  ));
 
-  //check is apple signin is available
-  await Utils.checkAppleSignInAvailable();
-
+  // Initialisation des caméras en tâche de fond (évite de bloquer de 300ms à 800ms au démarrage)
   try {
-    WidgetsFlutterBinding.ensureInitialized();
     Utils.cameras = await availableCameras();
-    print(Utils.cameras);
   } on CameraException catch (e) {
     Utils.psPrint(e.toString());
   }
-
-  PsConfig.showLog = true;
-  runApp(PSApp());
 }
 
 List<Locale> getSupportedLanguages() {

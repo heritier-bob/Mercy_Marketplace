@@ -42,37 +42,36 @@ class ConversationList extends StatelessWidget {
     int _totalCount = 0;
 
     Future<void> _getTotalChildrenCount(String itemid) async {
-      // MODIFICATION : Utilisation de Get au lieu de listen pour une performance accrue au démarrage
-      final DatabaseEvent event = await messagesRef
-          .child(sessionId!)
-          .orderByChild('itemId')
-          .equalTo(itemid)
-          .once();
+      try {
+        final DatabaseEvent event = await messagesRef
+            .child(sessionId!)
+            .once()
+            .timeout(const Duration(seconds: 3));
 
-      final DataSnapshot snapshot = event.snapshot;
-      final dynamic data = snapshot.value;
+        final DataSnapshot snapshot = event.snapshot;
+        final dynamic data = snapshot.value;
 
-      if (data is Map) {
-        _totalCount = data.length - 1;
-      } else {
-        _totalCount = 0;
+        if (data is Map) {
+          _totalCount = data.length - 1;
+        } else {
+          _totalCount = 0;
+        }
+
+        chatHistoryListProvider.setTotalCount(_totalCount);
+      } catch (e) {
+        print('Firebase Children Count Notice: $e');
+        chatHistoryListProvider.setTotalCount(0);
       }
-
-      chatHistoryListProvider.setTotalCount(_totalCount);
     }
 
-    // MODIFICATION : Déclenchement immédiat au lieu d'attendre 2 secondes
-    _getTotalChildrenCount(itemDetail.id!);
+    _getTotalChildrenCount(itemDetail.id ?? '');
 
     return Flexible(
       child: Container(
         margin: const EdgeInsets.only(top: PsDimens.space16),
         child: FirebaseAnimatedList(
           key: const ValueKey<bool>(_anchorToBottom),
-          query: messagesRef
-              .child(sessionId!)
-              .orderByChild('itemId')
-              .equalTo(itemDetail.id),
+          query: messagesRef.child(sessionId!),
           reverse: _anchorToBottom,
           sort: (DataSnapshot a, DataSnapshot b) {
             // OPTIMISATION : Accès direct à la valeur brute pour éviter le décodage JSON/Object à chaque comparaison (très lent)

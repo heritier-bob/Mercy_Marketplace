@@ -5,6 +5,7 @@ import 'package:flutterwave_standard_smart/flutterwave.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
@@ -21,6 +22,7 @@ import '../../../../../../core/vendor/provider/vendor_info/vendor_info_provider.
 import '../../../../../../core/vendor/provider/vendor_item_bought/vendor_item_bought_provider.dart';
 import '../../../../../../core/vendor/provider/vendor_paypal_token/vendor_paypal_token_provider.dart';
 import '../../../../../../core/vendor/repository/user_repository.dart';
+import '../../../../../../core/vendor/utils/maishapay_service.dart';
 import '../../../../../../core/vendor/utils/ps_progress_dialog.dart';
 import '../../../../../../core/vendor/utils/utils.dart';
 import '../../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
@@ -353,6 +355,10 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         vendorInfoProvider?.selectedValue == 6) {
       await payWithFlutterwave(data.data!.orderId,
           vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
+    } else if (data.data?.orderId != null &&
+        vendorInfoProvider?.selectedValue == 7) {
+      await payWithMaishaPay(data.data!.orderId,
+          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
     }
   }
 
@@ -659,6 +665,55 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
               message: response.txRef,
             );
           });
+    }
+  }
+
+  Future<void> payWithMaishaPay(
+      String? orderId, String? itemCurrencyId) async {
+    final String transactionId =
+        'ORDER_${orderId}_${DateTime.now().millisecondsSinceEpoch}';
+
+    final String currency = widget.vendorCurrencyShortForm ?? 'USD';
+    final String description = 'Commande Mercy #$orderId';
+
+    final MaishaPayResult result = await MaishaPayService.initiateCheckout(
+      transactionId: transactionId,
+      amount: double.tryParse(widget.totalPrice ?? '0') ?? 0.0,
+      currency: currency,
+      description: description,
+      customerName: userProvider?.user.data?.name ?? '',
+      customerEmail: userProvider?.user.data?.userEmail ?? '',
+      customerPhone: userProvider?.user.data?.userPhone ?? '',
+    );
+
+    PsProgressDialog.dismissDialog();
+
+    if (result.paymentUrl != null && result.paymentUrl!.isNotEmpty) {
+      try {
+        final Uri uri = Uri.parse(result.paymentUrl!);
+        final bool launched = await launchUrl(
+          uri,
+          mode: LaunchMode.inAppBrowserView,
+        );
+        if (!launched) {
+          await launchUrl(uri, mode: LaunchMode.inAppWebView);
+        }
+      } catch (e) {
+        showDialog<dynamic>(
+          context: context,
+          builder: (BuildContext context) => ErrorDialog(
+            message: 'Impossible d\'ouvrir la page MaishaPay : $e',
+          ),
+        );
+      }
+    } else {
+      showDialog<dynamic>(
+        context: context,
+        builder: (BuildContext context) => ErrorDialog(
+          message: result.errorMessage ??
+              'Erreur lors de la création de la session de paiement MaishaPay.',
+        ),
+      );
     }
   }
 }

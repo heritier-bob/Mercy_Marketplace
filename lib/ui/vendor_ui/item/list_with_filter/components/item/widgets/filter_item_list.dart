@@ -123,8 +123,8 @@ class _ItemListViewState extends State<ItemListView>
               bottom: PsDimens.space100),
           sliver:  SliverGrid(
             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 280.0,
-                childAspectRatio: (valueHolder?.isShowOwnerInfo ?? false) ? 0.6 : 0.72),
+                maxCrossAxisExtent: 320.0,
+                childAspectRatio: (valueHolder?.isShowOwnerInfo ?? false) ? 0.54 : 0.60),
             delegate: SliverChildBuilderDelegate(
               (BuildContext context, int index) {
                 if (!isLoading &&

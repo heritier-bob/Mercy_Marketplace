@@ -527,6 +527,20 @@ class _CheckoutViewState extends State<CheckoutView>
                                   'assets/images/payment/flutterwave.png'),
                               paymentName: 'vendor_flutterwave'.tr),
 
+                        CustomPaymentRoleWidget(
+                            value: 7,
+                            isSelected: vendorInfoProvider.selectedValue == 7,
+                            groupValue: vendorInfoProvider.selectedValue,
+                            onChanged: (int? a) {
+                              vendorInfoProvider.updateSelectedValue(a!);
+                            },
+                            image: Image.asset(
+                                'assets/images/payment/maishapay.png',
+                                errorBuilder: (BuildContext context, Object error,
+                                        StackTrace? stackTrace) =>
+                                    const Icon(Icons.payment, size: 24)),
+                            paymentName: 'MaishaPay (M-Pesa, Orange, Airtel)'),
+
                         const SizedBox(
                           height: PsDimens.space20,
                         ),
