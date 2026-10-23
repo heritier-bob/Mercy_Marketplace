@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../../core/vendor/api/common/ps_resource.dart';
@@ -69,18 +68,6 @@ class _PickImageWidgetState extends State<PickImageWidget> {
         ),
       );
     });
-  }
-
-  Future<bool> requestGalleryPermission() async {
-    const Permission _photos = Permission.photos;
-    final PermissionStatus permissionss = await _photos.request();
-    // await PermissionHandler()
-    //     .requestPermissions(<Permission>[Permission.photos]);
-    if (permissionss == PermissionStatus.granted) {
-      return true;
-    } else {
-      return false;
-    }
   }
 
   Future<void> _pickImage(GalleryProvider provider) async {

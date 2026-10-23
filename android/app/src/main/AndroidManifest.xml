@@ -8,9 +8,10 @@
          FlutterApplication and put your custom class here. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- MODIFICATION : Suppression de READ_MEDIA_IMAGES et VIDEO pour conformité Google Play -->
+    <!-- MODIFICATION : Suppression de READ_MEDIA_IMAGES, VIDEO et AUDIO pour conformité Google Play -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
 
     <!-- Correction du conflit de fusion : Ajout de tools:replace pour écraser les SDK des plugins -->

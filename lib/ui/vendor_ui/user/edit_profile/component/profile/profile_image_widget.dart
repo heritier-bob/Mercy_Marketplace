@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import '../../../../../../config/ps_colors.dart';
 
@@ -26,18 +25,6 @@ class ImageWidget extends StatefulWidget {
 
 class __ImageWidgetState extends State<ImageWidget> {
   XFile? pickedImage;
-
-  Future<bool> requestGalleryPermission() async {
-    const Permission _photos = Permission.photos;
-    final PermissionStatus permissionss = await _photos.request();
-
-    if (permissionss == PermissionStatus.granted) {
-      return true;
-    } else {
-      //return openAppSettings();
-      return false;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
