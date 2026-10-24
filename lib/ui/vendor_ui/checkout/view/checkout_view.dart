@@ -500,19 +500,16 @@ class _CheckoutViewState extends State<CheckoutView>
                                   'assets/images/payment/paystack.png'),
                               paymentName: 'vendor_paystack'.tr),
 
-                        if (vendorInfoProvider
-                                .vendorInfo.data?.vendorCODEnabled ==
-                            '1')
-                          CustomPaymentRoleWidget(
-                              value: 5,
-                              isSelected: vendorInfoProvider.selectedValue == 5,
-                              groupValue: vendorInfoProvider.selectedValue,
-                              onChanged: (int? a) {
-                                vendorInfoProvider.updateSelectedValue(a!);
-                              },
-                              image: Image.asset(
-                                  'assets/images/payment/cash_on_delivery.png'),
-                              paymentName: 'vendor_cash_on_delivery'.tr),
+                        CustomPaymentRoleWidget(
+                            value: 5,
+                            isSelected: vendorInfoProvider.selectedValue == 5,
+                            groupValue: vendorInfoProvider.selectedValue,
+                            onChanged: (int? a) {
+                              vendorInfoProvider.updateSelectedValue(a!);
+                            },
+                            image: Image.asset(
+                                'assets/images/payment/cash_on_delivery.png'),
+                            paymentName: 'vendor_cash_on_delivery'.tr),
                         if (vendorInfoProvider
                                 .vendorInfo.data?.vendorFlutterwaveEnabled ==
                             '1')

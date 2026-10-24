@@ -277,88 +277,113 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         totalPrice: totalPrice,
         itemInfo: itemInfo);
 
-    final PsResource<OrderId> data = await getOrderIdProvider?.postData(
-      requestBodyHolder: orderAndBillingParameterHolder,
-      requestPathHolder: RequestPathHolder(
-          loginUserId: psValueHolder!.loginUserId,
-          languageCode: psValueHolder!.languageCode,
-          headerToken: psValueHolder!.headerToken),
-    );
-    if (data.data?.orderId != null && vendorInfoProvider?.selectedValue == 1) {
-      await payWithPaypal(
-          context,
-          vendorPayPalTokenProvider,
-          psValueHolder,
-          widget.vendorId,
-          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
-          totalPrice,
-          userProvider,
-          data.data!.orderId,
-          vendorItemBoughtProvider,
-          itemDetailProvider);
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 2) {
-      Stripe.publishableKey =
-          vendorInfoProvider?.vendorInfo.data?.vendorStripePublishableKey ?? '';
-
-      Navigator.of(context).pushNamed(RoutePaths.vendorCreditCard,
-          arguments: PaymentHolder(
-              currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
-              vendorItemBoughtProvider: vendorItemBoughtProvider,
-              orderId: data.data?.orderId,
-              paymentAmount: totalPrice,
-              userId: psValueHolder!.loginUserId,
-              vendorId: widget.vendorId,
-              paymentStripeKey: vendorInfoProvider
-                  ?.vendorInfo.data?.vendorStripePublishableKey,
-              isSingleCheckout: isSingleCheckout));
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 3) {
-      await payWithRaZor(
-          context,
-          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
-          widget.vendorId,
-          data.data?.orderId,
-          totalPrice,
-          vendorItemBoughtProvider,
-          userProvider,
-          psValueHolder,
-          itemDetailProvider,
-          vendorInfoProvider);
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 4) {
-      Navigator.of(context).pushNamed(RoutePaths.vendorPayStack,
-          arguments: PaymentHolder(
-              currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
-              vendorItemBoughtProvider: vendorItemBoughtProvider,
-              orderId: data.data?.orderId,
-              paymentAmount: totalPrice,
-              userId: psValueHolder!.loginUserId,
-              vendorId: widget.vendorId,
-              paymentStripeKey:
-                  vendorInfoProvider?.vendorInfo.data?.vendorPaystackKey,
-              userProvider: userProvider,
-              itemDetailProvider: itemDetailProvider,
-              isSingleCheckout: isSingleCheckout));
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 5) {
-      await cashOnDelivery(
-        context,
-        psValueHolder,
-        widget.vendorId,
-        vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
-        totalPrice,
-        data.data?.orderId,
-        vendorItemBoughtProvider,
+    try {
+      final PsResource<OrderId>? data = await getOrderIdProvider?.postData(
+        requestBodyHolder: orderAndBillingParameterHolder,
+        requestPathHolder: RequestPathHolder(
+            loginUserId: psValueHolder!.loginUserId,
+            languageCode: psValueHolder!.languageCode,
+            headerToken: psValueHolder!.headerToken),
       );
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 6) {
-      await payWithFlutterwave(data.data!.orderId,
-          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
-    } else if (data.data?.orderId != null &&
-        vendorInfoProvider?.selectedValue == 7) {
-      await payWithMaishaPay(data.data!.orderId,
-          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
+
+      if (data?.data?.orderId != null && vendorInfoProvider?.selectedValue == 1) {
+        await payWithPaypal(
+            context,
+            vendorPayPalTokenProvider,
+            psValueHolder,
+            widget.vendorId,
+            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+            totalPrice,
+            userProvider,
+            data!.data!.orderId,
+            vendorItemBoughtProvider,
+            itemDetailProvider);
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 2) {
+        Stripe.publishableKey =
+            vendorInfoProvider?.vendorInfo.data?.vendorStripePublishableKey ?? '';
+
+        PsProgressDialog.dismissDialog();
+
+        Navigator.of(context).pushNamed(RoutePaths.vendorCreditCard,
+            arguments: PaymentHolder(
+                currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                vendorItemBoughtProvider: vendorItemBoughtProvider,
+                orderId: data?.data?.orderId,
+                paymentAmount: totalPrice,
+                userId: psValueHolder!.loginUserId,
+                vendorId: widget.vendorId,
+                paymentStripeKey: vendorInfoProvider
+                    ?.vendorInfo.data?.vendorStripePublishableKey,
+                isSingleCheckout: isSingleCheckout));
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 3) {
+        await payWithRaZor(
+            context,
+            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+            widget.vendorId,
+            data?.data?.orderId,
+            totalPrice,
+            vendorItemBoughtProvider,
+            userProvider,
+            psValueHolder,
+            itemDetailProvider,
+            vendorInfoProvider);
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 4) {
+        PsProgressDialog.dismissDialog();
+
+        Navigator.of(context).pushNamed(RoutePaths.vendorPayStack,
+            arguments: PaymentHolder(
+                currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                vendorItemBoughtProvider: vendorItemBoughtProvider,
+                orderId: data?.data?.orderId,
+                paymentAmount: totalPrice,
+                userId: psValueHolder!.loginUserId,
+                vendorId: widget.vendorId,
+                paymentStripeKey:
+                    vendorInfoProvider?.vendorInfo.data?.vendorPaystackKey,
+                userProvider: userProvider,
+                itemDetailProvider: itemDetailProvider,
+                isSingleCheckout: isSingleCheckout));
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 5) {
+        await cashOnDelivery(
+          context,
+          psValueHolder,
+          widget.vendorId,
+          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+          totalPrice,
+          data?.data?.orderId,
+          vendorItemBoughtProvider,
+        );
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 6) {
+        await payWithFlutterwave(data!.data!.orderId,
+            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
+      } else if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 7) {
+        await payWithMaishaPay(data!.data!.orderId,
+            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
+      } else {
+        PsProgressDialog.dismissDialog();
+        showDialog<dynamic>(
+            context: context,
+            builder: (BuildContext context) {
+              return ErrorDialog(
+                message: data?.message ?? 'checkout__payment_fail'.tr,
+              );
+            });
+      }
+    } catch (e) {
+      PsProgressDialog.dismissDialog();
+      showDialog<dynamic>(
+          context: context,
+          builder: (BuildContext context) {
+            return ErrorDialog(
+              message: 'Erreur lors de la création de la commande : $e',
+            );
+          });
     }
   }
 
