@@ -5,7 +5,6 @@ import 'package:flutterwave_standard_smart/flutterwave.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
@@ -158,13 +157,15 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                     bool isNotSoldOut = false;
 
                     for (ShoppingCartItem item in widget.shoppingCartList) {
+                      debugPrint('CHECKOUT DEBUG: début vérification produit ${item.itemId}');
                       final PsResource<Product> product =
-                          await itemDetailProvider!.onlyCheckItemBought(
+                      await itemDetailProvider!.onlyCheckItemBought(
                               requestPathHolder: RequestPathHolder(
                         loginUserId: psValueHolder?.loginUserId,
                         itemId: item.itemId,
                         languageCode: psValueHolder?.languageCode ?? 'en',
                       ));
+                      debugPrint('CHECKOUT DEBUG: Fin vérification produit ${item.itemId}');
 
                       /// Item Quantity
                       product.data?.productRelation
@@ -278,6 +279,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         itemInfo: itemInfo);
 
     try {
+      debugPrint('CHECKOUT DEBUG: Début création commande');
       final PsResource<OrderId>? data = await getOrderIdProvider?.postData(
         requestBodyHolder: orderAndBillingParameterHolder,
         requestPathHolder: RequestPathHolder(
@@ -285,6 +287,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
             languageCode: psValueHolder!.languageCode,
             headerToken: psValueHolder!.headerToken),
       );
+      debugPrint('CHECKOUT DEBUG: Fin création commande - statut: ${data?.status}');
 
       if (data?.data?.orderId != null && vendorInfoProvider?.selectedValue == 1) {
         await payWithPaypal(
@@ -694,51 +697,103 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
   }
 
   Future<void> payWithMaishaPay(
-      String? orderId, String? itemCurrencyId) async {
-    final String transactionId =
-        'ORDER_${orderId}_${DateTime.now().millisecondsSinceEpoch}';
+      String? orderId,
+      String? itemCurrencyId, {
+        String provider = '',
+        String walletId = '',
+      }) async {
+    if (orderId == null ||
+        psValueHolder?.loginUserId == null ||
+        psValueHolder?.headerToken == null) {
+      PsProgressDialog.dismissDialog();
 
-    final String currency = widget.vendorCurrencyShortForm ?? 'USD';
-    final String description = 'Commande Mercy #$orderId';
+      showDialog<dynamic>(
+        context: context,
+        builder: (_) => const ErrorDialog(
+          message: 'Informations de paiement manquantes.',
+        ),
+      );
+      return;
+    }
 
-    final MaishaPayResult result = await MaishaPayService.initiateCheckout(
-      transactionId: transactionId,
-      amount: double.tryParse(widget.totalPrice ?? '0') ?? 0.0,
-      currency: currency,
-      description: description,
-      customerName: userProvider?.user.data?.name ?? '',
-      customerEmail: userProvider?.user.data?.userEmail ?? '',
-      customerPhone: userProvider?.user.data?.userPhone ?? '',
+    final MaishaPayResult result = await MaishaPayService.initiateOrderPayment(
+      orderId: orderId,
+      provider: provider,
+      walletId: walletId,
+      loginUserId: psValueHolder!.loginUserId!,
+      languageSymbol: psValueHolder?.languageCode ?? 'en',
+      headerToken: psValueHolder!.headerToken!,
     );
 
     PsProgressDialog.dismissDialog();
 
-    if (result.paymentUrl != null && result.paymentUrl!.isNotEmpty) {
-      try {
-        final Uri uri = Uri.parse(result.paymentUrl!);
-        final bool launched = await launchUrl(
-          uri,
-          mode: LaunchMode.inAppBrowserView,
-        );
-        if (!launched) {
-          await launchUrl(uri, mode: LaunchMode.inAppWebView);
-        }
-      } catch (e) {
-        showDialog<dynamic>(
-          context: context,
-          builder: (BuildContext context) => ErrorDialog(
-            message: 'Impossible d\'ouvrir la page MaishaPay : $e',
-          ),
-        );
-      }
-    } else {
+    if (!mounted) {
+      return;
+    }
+
+    if (!result.isSuccess ||
+        result.transactionReference == null) {
       showDialog<dynamic>(
         context: context,
-        builder: (BuildContext context) => ErrorDialog(
+        builder: (_) => ErrorDialog(
           message: result.errorMessage ??
-              'Erreur lors de la création de la session de paiement MaishaPay.',
+              'Impossible d’initialiser le paiement MaishaPay.',
         ),
       );
+      return;
     }
+
+    final String reference = result.transactionReference!;
+
+    // Vérification périodique du statut.
+    // La commande ne doit être considérée payée que lorsque
+    // le backend confirme SUCCESS après vérification auprès de MaishaPay.
+    for (int attempt = 0; attempt < 20; attempt++) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+
+      if (!mounted) {
+        return;
+      }
+
+      final MaishaPayResult status = await MaishaPayService.checkStatus(
+        reference: reference,
+        loginUserId: psValueHolder!.loginUserId!,
+        languageSymbol: psValueHolder?.languageCode ?? 'en',
+        headerToken: psValueHolder!.headerToken!,
+      );
+
+      if (status.status?.toUpperCase() == 'SUCCESS') {
+        Navigator.of(context).pushReplacementNamed(
+          RoutePaths.orderSuccessful,
+          arguments: <String, dynamic>{
+            'orderId': orderId,
+          },
+        );
+        return;
+      }
+
+      if (status.status?.toUpperCase() == 'FAILED') {
+        showDialog<dynamic>(
+          context: context,
+          builder: (_) => const ErrorDialog(
+            message: 'Le paiement MaishaPay a échoué.',
+          ),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    showDialog<dynamic>(
+      context: context,
+      builder: (_) => const ErrorDialog(
+        message:
+        'Le paiement est toujours en attente. '
+            'Vérifie son statut avant de réessayer.',
+      ),
+    );
   }
 }
