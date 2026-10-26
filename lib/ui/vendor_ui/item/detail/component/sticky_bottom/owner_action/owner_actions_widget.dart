@@ -15,8 +15,6 @@ class OwnerActionButtonsWidget extends StatelessWidget {
     final ItemDetailProvider provider =
         Provider.of<ItemDetailProvider>(context);
     final Product product = provider.product;
-    final AppInfoProvider appInfoprovider =
-        Provider.of<AppInfoProvider>(context);
 
     return Consumer<AppInfoProvider>(builder:
         (BuildContext context, AppInfoProvider appInfoProvider, Widget? child) {
@@ -27,7 +25,6 @@ class OwnerActionButtonsWidget extends StatelessWidget {
           if (!product.isSoldOutItem) CustomMarkAsSoldWidget(),
           if (appInfoProvider.appInfo.data != null &&
               product.isItemPromotable &&
-              !appInfoprovider.isAllPaymentDisable &&
               appInfoProvider.appInfo.data?.appSetting?.isPromoteEnable ==
                   PsConst.ONE)
             CustomPromoteItemWidget(),

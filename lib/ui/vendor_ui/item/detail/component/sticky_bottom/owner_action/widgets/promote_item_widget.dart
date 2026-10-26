@@ -61,7 +61,6 @@ class PromoteItemWidgetState<T extends PromoteItemWidget>
   }
 
   Future<void> onPromoteItem() async {
-    //only iap is available
     if (appInfoprovider.isIAPEnable &&
         !appInfoprovider.isStripeEnabled &&
         !appInfoprovider.isPaypalEnabled &&
@@ -69,24 +68,8 @@ class PromoteItemWidgetState<T extends PromoteItemWidget>
         !appInfoprovider.isRazorPaymentEnabled &&
         !appInfoprovider.isOfflinePaymentEnabled) {
       onInAppPurchaseTap();
-    }
-    //iap is not available and some of other payments available
-    else if (!appInfoprovider.isIAPEnable &&
-        (appInfoprovider.isStripeEnabled ||
-            appInfoprovider.isPaypalEnabled ||
-            appInfoprovider.isPayStackEnabled ||
-            appInfoprovider.isRazorPaymentEnabled ||
-            appInfoprovider.isOfflinePaymentEnabled)) {
-      onOtherPaymentTap();
     } else {
-      showDialog<dynamic>(
-          context: context,
-          builder: (BuildContext context) {
-            return ChoosePaymentTypeDialog(
-              onInAppPurchaseTap: onInAppPurchaseTap,
-              onOtherPaymentTap: onOtherPaymentTap,
-            );
-          });
+      onOtherPaymentTap();
     }
   }
 

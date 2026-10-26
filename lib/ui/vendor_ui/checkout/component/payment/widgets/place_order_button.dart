@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_braintree/flutter_braintree.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutterwave_standard_smart/flutterwave.dart';
@@ -6,6 +6,8 @@ import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
+import 'dart:async';
+import '../../../../common/maishapay/maishapay_wallet_sheet.dart';
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
 import '../../../../../../core/vendor/api/common/ps_resource.dart';
@@ -71,6 +73,27 @@ class PlaceOrderButton extends StatefulWidget {
 }
 
 class _PlaceOrderButtonState extends State<PlaceOrderButton> {
+  Future<void> _showMaishaPayForm(
+    String? orderId,
+    String? itemCurrencyId,
+  ) async {
+    final details = await MaishaPayWalletSheet.show(
+      context,
+      amount: widget.totalPrice ?? '0.00',
+      currency: widget.vendorCurrencyShortForm ?? '',
+      purposeLabel: 'Paiement de commande',
+    );
+
+    if (details == null || !mounted) return;
+
+    await payWithMaishaPay(
+      orderId,
+      itemCurrencyId,
+      provider: details['provider']!,
+      walletId: details['wallet_id']!,
+    );
+  }
+
   late AddToCartProvider addToCartProvider;
 
   VendorInfoProvider? vendorInfoProvider;
@@ -157,15 +180,17 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                     bool isNotSoldOut = false;
 
                     for (ShoppingCartItem item in widget.shoppingCartList) {
-                      debugPrint('CHECKOUT DEBUG: début vérification produit ${item.itemId}');
+                      debugPrint(
+                          'CHECKOUT DEBUG: dÃ©but vÃ©rification produit ${item.itemId}');
                       final PsResource<Product> product =
-                      await itemDetailProvider!.onlyCheckItemBought(
+                          await itemDetailProvider!.onlyCheckItemBought(
                               requestPathHolder: RequestPathHolder(
                         loginUserId: psValueHolder?.loginUserId,
                         itemId: item.itemId,
                         languageCode: psValueHolder?.languageCode ?? 'en',
                       ));
-                      debugPrint('CHECKOUT DEBUG: Fin vérification produit ${item.itemId}');
+                      debugPrint(
+                          'CHECKOUT DEBUG: Fin vÃ©rification produit ${item.itemId}');
 
                       /// Item Quantity
                       product.data?.productRelation
@@ -279,7 +304,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         itemInfo: itemInfo);
 
     try {
-      debugPrint('CHECKOUT DEBUG: Début création commande');
+      debugPrint('CHECKOUT DEBUG: DÃ©but crÃ©ation commande');
       final PsResource<OrderId>? data = await getOrderIdProvider?.postData(
         requestBodyHolder: orderAndBillingParameterHolder,
         requestPathHolder: RequestPathHolder(
@@ -287,9 +312,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
             languageCode: psValueHolder!.languageCode,
             headerToken: psValueHolder!.headerToken),
       );
-      debugPrint('CHECKOUT DEBUG: Fin création commande - statut: ${data?.status}');
+      debugPrint(
+          'CHECKOUT DEBUG: Fin crÃ©ation commande - statut: ${data?.status}');
 
-      if (data?.data?.orderId != null && vendorInfoProvider?.selectedValue == 1) {
+      if (data?.data?.orderId != null &&
+          vendorInfoProvider?.selectedValue == 1) {
         await payWithPaypal(
             context,
             vendorPayPalTokenProvider,
@@ -304,13 +331,15 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       } else if (data?.data?.orderId != null &&
           vendorInfoProvider?.selectedValue == 2) {
         Stripe.publishableKey =
-            vendorInfoProvider?.vendorInfo.data?.vendorStripePublishableKey ?? '';
+            vendorInfoProvider?.vendorInfo.data?.vendorStripePublishableKey ??
+                '';
 
         PsProgressDialog.dismissDialog();
 
         Navigator.of(context).pushNamed(RoutePaths.vendorCreditCard,
             arguments: PaymentHolder(
-                currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                currencyId:
+                    vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
                 vendorItemBoughtProvider: vendorItemBoughtProvider,
                 orderId: data?.data?.orderId,
                 paymentAmount: totalPrice,
@@ -338,7 +367,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
         Navigator.of(context).pushNamed(RoutePaths.vendorPayStack,
             arguments: PaymentHolder(
-                currencyId: vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                currencyId:
+                    vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
                 vendorItemBoughtProvider: vendorItemBoughtProvider,
                 orderId: data?.data?.orderId,
                 paymentAmount: totalPrice,
@@ -351,11 +381,32 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                 isSingleCheckout: isSingleCheckout));
       } else if (data?.data?.orderId != null &&
           vendorInfoProvider?.selectedValue == 5) {
+        await PsProgressDialog.dismissDialog();
+
+        final String? currencyId =
+            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId;
+
+        debugPrint(
+          'COD DEBUG: vendorInfo.data='
+              '${vendorInfoProvider?.vendorInfo.data}',
+        );
+        debugPrint(
+          'COD DEBUG: vendorCurrencyId='
+              '${vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId}',
+        );
+
+        debugPrint('COD DEBUG: vendorId=${widget.vendorId}');
+        debugPrint('COD DEBUG: currencyId=$currencyId');
+        debugPrint(
+          'COD DEBUG: vendorInfo status='
+              '${vendorInfoProvider?.vendorInfo.status}',
+        );
+
         await cashOnDelivery(
           context,
           psValueHolder,
           widget.vendorId,
-          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+          currencyId,
           totalPrice,
           data?.data?.orderId,
           vendorItemBoughtProvider,
@@ -366,8 +417,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
             vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
       } else if (data?.data?.orderId != null &&
           vendorInfoProvider?.selectedValue == 7) {
-        await payWithMaishaPay(data!.data!.orderId,
-            vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId);
+        PsProgressDialog.dismissDialog();
+        await _showMaishaPayForm(
+          data!.data!.orderId,
+          vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+        );
       } else {
         PsProgressDialog.dismissDialog();
         showDialog<dynamic>(
@@ -384,7 +438,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           context: context,
           builder: (BuildContext context) {
             return ErrorDialog(
-              message: 'Erreur lors de la création de la commande : $e',
+              message: 'Erreur lors de la crÃ©ation de la commande : $e',
             );
           });
     }
@@ -428,6 +482,10 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     } else {
       print('Selection was canceled.');
     }
+
+    debugPrint('COD DEBUG itemCurrencyId: $itemCurrencyId');
+    debugPrint('COD DEBUG orderId: $orderId');
+    debugPrint('COD DEBUG vendorId: $vendorId');
 
     final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
         VendorItemBoughtParameterHolder(
@@ -475,29 +533,30 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       String? itemCurrencyId,
       String? totalPrice,
       String? orderId,
-      VendorItemBoughtProvider? vendorItemBoughtProvider) async {
+      VendorItemBoughtProvider? vendorItemBoughtProvider) async
+  {
     final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
-        VendorItemBoughtParameterHolder(
-            currencyId: itemCurrencyId,
-            isPaystack: '',
-            orderId: orderId,
-            paymentAmount: totalPrice,
-            paymentMethod: PsConst.CASH_ON_DELIVERY_METHOD,
-            paymentMethodNonce: '',
-            razorId: '',
-            userId: psValueHolder?.loginUserId,
-            vendorId: vendorId,
-            isSingleCheckout: isSingleCheckout);
+    VendorItemBoughtParameterHolder(
+        currencyId: itemCurrencyId,
+        isPaystack: '',
+        orderId: orderId,
+        paymentAmount: totalPrice,
+        paymentMethod: PsConst.CASH_ON_DELIVERY_METHOD,
+        paymentMethodNonce: '',
+        razorId: '',
+        userId: psValueHolder?.loginUserId,
+        vendorId: vendorId,
+        isSingleCheckout: isSingleCheckout);
 
     await PsProgressDialog.showDialog(context);
 
     final PsResource<VendorItemBoughtApiStatus>? vendorItemBoughtData =
-        await vendorItemBoughtProvider?.vendorItemBought(
-            requestBodyHolder: vendorItemBoughtParameterHolder,
-            requestPathHolder: RequestPathHolder(
-                loginUserId: Utils.checkUserLoginId(psValueHolder),
-                headerToken: psValueHolder?.headerToken,
-                languageCode: psValueHolder?.languageCode ?? 'en'));
+    await vendorItemBoughtProvider?.vendorItemBought(
+        requestBodyHolder: vendorItemBoughtParameterHolder,
+        requestPathHolder: RequestPathHolder(
+            loginUserId: Utils.checkUserLoginId(psValueHolder),
+            headerToken: psValueHolder?.headerToken,
+            languageCode: psValueHolder?.languageCode ?? 'en'));
 
     if (vendorItemBoughtData?.data?.status == 'success') {
       Navigator.of(context).pushReplacementNamed(RoutePaths.orderSuccessful,
@@ -516,6 +575,10 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       PsProgressDialog.dismissDialog();
     }
   }
+
+
+
+
 
   Future<void> payWithRaZor(
       BuildContext context,
@@ -670,9 +733,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
       if (vendorItemBoughtApiStatus?.data?.status == 'success') {
         Navigator.of(context).pushReplacementNamed(RoutePaths.orderSuccessful,
-            arguments: <String, dynamic>{
-              'orderId': orderId
-            });
+            arguments: <String, dynamic>{'orderId': orderId});
       } else {
         PsProgressDialog.dismissDialog();
         showDialog<dynamic>(
@@ -697,17 +758,19 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
   }
 
   Future<void> payWithMaishaPay(
-      String? orderId,
-      String? itemCurrencyId, {
-        String provider = '',
-        String walletId = '',
-      }) async {
+    String? orderId,
+    String? itemCurrencyId, {
+    String provider = '',
+    String walletId = '',
+  }) async {
     if (orderId == null ||
         psValueHolder?.loginUserId == null ||
         psValueHolder?.headerToken == null) {
       PsProgressDialog.dismissDialog();
 
-      showDialog<dynamic>(
+      if (!mounted) return;
+
+      showDialog<void>(
         context: context,
         builder: (_) => const ErrorDialog(
           message: 'Informations de paiement manquantes.',
@@ -716,84 +779,194 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       return;
     }
 
-    final MaishaPayResult result = await MaishaPayService.initiateOrderPayment(
-      orderId: orderId,
-      provider: provider,
-      walletId: walletId,
-      loginUserId: psValueHolder!.loginUserId!,
-      languageSymbol: psValueHolder?.languageCode ?? 'en',
-      headerToken: psValueHolder!.headerToken!,
-    );
-
     PsProgressDialog.dismissDialog();
 
-    if (!mounted) {
-      return;
+    String progressMessage = 'Initialisation du paiement...';
+    StateSetter? updateProgress;
+    bool progressDialogVisible = true;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: StatefulBuilder(
+            builder: (context, setDialogState) {
+              updateProgress = setDialogState;
+
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 8),
+                    const CircularProgressIndicator(
+                      color: Color(0xFF176B45),
+                      strokeWidth: 3,
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Paiement MaishaPay',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      progressMessage,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ne fermez pas cette fenÃªtre et ne relancez '
+                      'pas le paiement pendant la vÃ©rification.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.black45,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+
+    void updateMessage(String message) {
+      progressMessage = message;
+      updateProgress?.call(() {});
     }
 
-    if (!result.isSuccess ||
-        result.transactionReference == null) {
-      showDialog<dynamic>(
-        context: context,
-        builder: (_) => ErrorDialog(
-          message: result.errorMessage ??
-              'Impossible d’initialiser le paiement MaishaPay.',
-        ),
-      );
-      return;
-    }
+    void closeProgress() {
+      if (!progressDialogVisible) return;
 
-    final String reference = result.transactionReference!;
+      progressDialogVisible = false;
 
-    // Vérification périodique du statut.
-    // La commande ne doit être considérée payée que lorsque
-    // le backend confirme SUCCESS après vérification auprès de MaishaPay.
-    for (int attempt = 0; attempt < 20; attempt++) {
-      await Future<void>.delayed(const Duration(seconds: 3));
-
-      if (!mounted) {
-        return;
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
       }
+    }
 
-      final MaishaPayResult status = await MaishaPayService.checkStatus(
-        reference: reference,
+    try {
+      final MaishaPayResult result =
+          await MaishaPayService.initiateOrderPayment(
+        orderId: orderId,
+        provider: provider,
+        walletId: walletId,
         loginUserId: psValueHolder!.loginUserId!,
         languageSymbol: psValueHolder?.languageCode ?? 'en',
         headerToken: psValueHolder!.headerToken!,
       );
 
-      if (status.status?.toUpperCase() == 'SUCCESS') {
-        Navigator.of(context).pushReplacementNamed(
-          RoutePaths.orderSuccessful,
-          arguments: <String, dynamic>{
-            'orderId': orderId,
-          },
-        );
-        return;
-      }
+      if (!mounted) return;
 
-      if (status.status?.toUpperCase() == 'FAILED') {
-        showDialog<dynamic>(
+      if (!result.isSuccess || result.transactionReference == null) {
+        closeProgress();
+
+        showDialog<void>(
           context: context,
-          builder: (_) => const ErrorDialog(
-            message: 'Le paiement MaishaPay a échoué.',
+          builder: (_) => ErrorDialog(
+            message: result.errorMessage ??
+                'Impossible dâ€™initialiser le paiement MaishaPay.',
           ),
         );
         return;
       }
-    }
 
-    if (!mounted) {
-      return;
-    }
+      final String reference = result.transactionReference!;
 
-    showDialog<dynamic>(
-      context: context,
-      builder: (_) => const ErrorDialog(
-        message:
-        'Le paiement est toujours en attente. '
-            'Vérifie son statut avant de réessayer.',
-      ),
-    );
+      for (int attempt = 0; attempt < 20; attempt++) {
+        if (!mounted) return;
+
+        updateMessage(
+          'VÃ©rification du paiement... '
+          '${attempt + 1}/20',
+        );
+
+        final MaishaPayResult status = await MaishaPayService.checkStatus(
+          reference: reference,
+          loginUserId: psValueHolder!.loginUserId!,
+          languageSymbol: psValueHolder?.languageCode ?? 'en',
+          headerToken: psValueHolder!.headerToken!,
+        );
+
+        if (!mounted) return;
+
+        final String currentStatus =
+            status.status?.trim().toUpperCase() ?? 'PENDING';
+
+        if (currentStatus == 'SUCCESS' && status.orderFinalized == true) {
+          closeProgress();
+
+          Navigator.of(context).pushReplacementNamed(
+            RoutePaths.orderSuccessful,
+            arguments: <String, dynamic>{
+              'orderId': orderId,
+            },
+          );
+          return;
+        }
+
+        if (currentStatus == 'FAILED') {
+          closeProgress();
+
+          showDialog<void>(
+            context: context,
+            builder: (_) => const ErrorDialog(
+              message: 'Le paiement MaishaPay a Ã©chouÃ©.',
+            ),
+          );
+          return;
+        }
+
+        if (attempt < 19) {
+          await Future<void>.delayed(
+            const Duration(seconds: 3),
+          );
+        }
+      }
+
+      if (!mounted) return;
+
+      closeProgress();
+
+      showDialog<void>(
+        context: context,
+        builder: (_) => const ErrorDialog(
+          message: 'Le paiement est toujours en attente. '
+              'Ne le relance pas : vÃ©rifie le statut de la '
+              'transaction avant toute nouvelle tentative.',
+        ),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('MaishaPay checkout error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
+      closeProgress();
+
+      showDialog<void>(
+        context: context,
+        builder: (_) => const ErrorDialog(
+          message: 'Impossible de vÃ©rifier le paiement pour '
+              'le moment. VÃ©rifie le statut de la transaction '
+              'avant de rÃ©essayer.',
+        ),
+      );
+    }
   }
 }
