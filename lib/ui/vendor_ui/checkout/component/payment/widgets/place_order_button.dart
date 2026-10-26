@@ -1,12 +1,12 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_braintree/flutter_braintree.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutterwave_standard_smart/flutterwave.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
-
-import 'dart:async';
 import '../../../../common/maishapay/maishapay_wallet_sheet.dart';
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
@@ -46,16 +46,16 @@ import '../../order_place/widgets/order_place_button.dart';
 class PlaceOrderButton extends StatefulWidget {
   const PlaceOrderButton(
       {Key? key,
-      required this.shoppingCartList,
-      required this.defaultShippingAndBilling,
-      required this.isSingleItemCheckout,
-      required this.totalPrice,
-      required this.currencySymbol,
-      required this.vendorCurrencyShortForm,
-      required this.vendorId,
-      required this.vendorExpOrSoldOut,
-      required this.color,
-      this.titleTextColor})
+        required this.shoppingCartList,
+        required this.defaultShippingAndBilling,
+        required this.isSingleItemCheckout,
+        required this.totalPrice,
+        required this.currencySymbol,
+        required this.vendorCurrencyShortForm,
+        required this.vendorId,
+        required this.vendorExpOrSoldOut,
+        required this.color,
+        this.titleTextColor})
       : super(key: key);
 
   final List<ShoppingCartItem> shoppingCartList;
@@ -74,17 +74,19 @@ class PlaceOrderButton extends StatefulWidget {
 
 class _PlaceOrderButtonState extends State<PlaceOrderButton> {
   Future<void> _showMaishaPayForm(
-    String? orderId,
-    String? itemCurrencyId,
-  ) async {
-    final details = await MaishaPayWalletSheet.show(
+      String? orderId,
+      String? itemCurrencyId,
+      ) async {
+    final Map<String, String>? details = await MaishaPayWalletSheet.show(
       context,
       amount: widget.totalPrice ?? '0.00',
       currency: widget.vendorCurrencyShortForm ?? '',
       purposeLabel: 'Paiement de commande',
     );
 
-    if (details == null || !mounted) return;
+    if (details == null || !mounted) {
+      return;
+    }
 
     await payWithMaishaPay(
       orderId,
@@ -152,101 +154,101 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           color: widget.color,
           onPressed: !widget.vendorExpOrSoldOut
               ? () async {
-                  int itemQuantity = 0;
+            int itemQuantity = 0;
 
-                  /// Payment need
-                  if (vendorInfoProvider?.selectedValue == 0) {
-                    showDialog<dynamic>(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return WarningDialog(
-                            message: 'check_out_need_payment_method'.tr,
-                          );
-                        });
+            /// Payment need
+            if (vendorInfoProvider?.selectedValue == 0) {
+              showDialog<dynamic>(
+                  context: context,
+                  builder: (BuildContext context) {
+                    return WarningDialog(
+                      message: 'check_out_need_payment_method'.tr,
+                    );
+                  });
+            }
+
+            /// Shipping need
+            else if (widget.defaultShippingAndBilling == true) {
+              showDialog<dynamic>(
+                  context: context,
+                  builder: (BuildContext context) {
+                    return WarningDialog(
+                        message: 'shipping_need_address'.tr);
+                  });
+            } else {
+              PsProgressDialog.showDialog(context);
+
+              final List<ItemInfo> itemInfoList = <ItemInfo>[];
+              bool isNotSoldOut = false;
+
+              for (ShoppingCartItem item in widget.shoppingCartList) {
+                debugPrint(
+                    'CHECKOUT DEBUG: dÃ©but vÃ©rification produit ${item.itemId}');
+                final PsResource<Product> product =
+                await itemDetailProvider!.onlyCheckItemBought(
+                    requestPathHolder: RequestPathHolder(
+                      loginUserId: psValueHolder?.loginUserId,
+                      itemId: item.itemId,
+                      languageCode: psValueHolder?.languageCode ?? 'en',
+                    ));
+                debugPrint(
+                    'CHECKOUT DEBUG: Fin vÃ©rification produit ${item.itemId}');
+
+                /// Item Quantity
+                product.data?.productRelation
+                    ?.forEach((ProductRelation element) {
+                  if (element.coreKeyId == 'ps-itm00046') {
+                    itemQuantity = int.parse(element.value.toString());
                   }
+                });
 
-                  /// Shipping need
-                  else if (widget.defaultShippingAndBilling == true) {
-                    showDialog<dynamic>(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return WarningDialog(
-                              message: 'shipping_need_address'.tr);
-                        });
-                  } else {
-                    PsProgressDialog.showDialog(context);
+                if (product.data!.isSoldOutItem) {
+                  PsProgressDialog.dismissDialog();
+                  isNotSoldOut = false;
 
-                    final List<ItemInfo> itemInfoList = <ItemInfo>[];
-                    bool isNotSoldOut = false;
-
-                    for (ShoppingCartItem item in widget.shoppingCartList) {
-                      debugPrint(
-                          'CHECKOUT DEBUG: dÃ©but vÃ©rification produit ${item.itemId}');
-                      final PsResource<Product> product =
-                          await itemDetailProvider!.onlyCheckItemBought(
-                              requestPathHolder: RequestPathHolder(
-                        loginUserId: psValueHolder?.loginUserId,
-                        itemId: item.itemId,
-                        languageCode: psValueHolder?.languageCode ?? 'en',
-                      ));
-                      debugPrint(
-                          'CHECKOUT DEBUG: Fin vÃ©rification produit ${item.itemId}');
-
-                      /// Item Quantity
-                      product.data?.productRelation
-                          ?.forEach((ProductRelation element) {
-                        if (element.coreKeyId == 'ps-itm00046') {
-                          itemQuantity = int.parse(element.value.toString());
-                        }
+                  showDialog<dynamic>(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return CheckOutDialog(
+                          title: 'dashboard__sold_out'.tr,
+                          message: 'check_out_sold_out_message'.tr,
+                        );
                       });
+                  break;
+                } else if (item.quantity != '0' &&
+                    int.parse(item.quantity ?? '0') > itemQuantity) {
+                  PsProgressDialog.dismissDialog();
+                  isNotSoldOut = false;
+                  showDialog<dynamic>(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return CheckOutDialog(
+                          title: 'check_out_limt_item'.tr,
+                          message: 'check_out_limit_item_message'.tr,
+                        );
+                      });
+                  break;
+                } else {
+                  PsProgressDialog.dismissDialog();
+                  isNotSoldOut = true;
+                  final ItemInfo itemInfo = ItemInfo(
+                      itemId: item.itemId,
+                      itemName: item.itemName,
+                      quantity: item.quantity,
+                      originalPrice: item.originalPrice,
+                      salePrice: item.salePrice,
+                      subTotal: item.subTotal,
+                      discountPrice: item.discountPrice);
 
-                      if (product.data!.isSoldOutItem) {
-                        PsProgressDialog.dismissDialog();
-                        isNotSoldOut = false;
-
-                        showDialog<dynamic>(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return CheckOutDialog(
-                                title: 'dashboard__sold_out'.tr,
-                                message: 'check_out_sold_out_message'.tr,
-                              );
-                            });
-                        break;
-                      } else if (item.quantity != '0' &&
-                          int.parse(item.quantity ?? '0') > itemQuantity) {
-                        PsProgressDialog.dismissDialog();
-                        isNotSoldOut = false;
-                        showDialog<dynamic>(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return CheckOutDialog(
-                                title: 'check_out_limt_item'.tr,
-                                message: 'check_out_limit_item_message'.tr,
-                              );
-                            });
-                        break;
-                      } else {
-                        PsProgressDialog.dismissDialog();
-                        isNotSoldOut = true;
-                        final ItemInfo itemInfo = ItemInfo(
-                            itemId: item.itemId,
-                            itemName: item.itemName,
-                            quantity: item.quantity,
-                            originalPrice: item.originalPrice,
-                            salePrice: item.salePrice,
-                            subTotal: item.subTotal,
-                            discountPrice: item.discountPrice);
-
-                        itemInfoList.add(itemInfo);
-                      }
-                    }
-                    if (isNotSoldOut) {
-                      _continueCheckout(
-                          itemInfoList, widget.totalPrice ?? '0.00');
-                    }
-                  }
+                  itemInfoList.add(itemInfo);
                 }
+              }
+              if (isNotSoldOut) {
+                _continueCheckout(
+                    itemInfoList, widget.totalPrice ?? '0.00');
+              }
+            }
+          }
               : null,
           totalPrice: '${widget.currencySymbol} ${widget.totalPrice}'),
     );
@@ -258,35 +260,35 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         vendorId: widget.vendorId,
         billingAddress: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingAddress
+            ?.defaultBillingAndShipping.data?.billingAddress
             : orderIdProvider?.chooseBillingAddress?.billingAddress,
         shippingAddress: orderIdProvider?.chooseShippingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.shippingAddress
+            ?.defaultBillingAndShipping.data?.shippingAddress
             : orderIdProvider?.chooseShippingAddress?.shippingAddress,
         billingCity: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingCity
+            ?.defaultBillingAndShipping.data?.billingCity
             : orderIdProvider?.chooseBillingAddress?.billingCity,
         billingCountry: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingCountry
+            ?.defaultBillingAndShipping.data?.billingCountry
             : orderIdProvider?.chooseBillingAddress?.billingCountry,
         billingEmail: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingEmail
+            ?.defaultBillingAndShipping.data?.billingEmail
             : orderIdProvider?.chooseBillingAddress?.billingEmail,
         billingFirstName: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingFirstName
+            ?.defaultBillingAndShipping.data?.billingFirstName
             : orderIdProvider?.chooseBillingAddress?.billingFirstName,
         billingLastName: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingLastName
+            ?.defaultBillingAndShipping.data?.billingLastName
             : orderIdProvider?.chooseBillingAddress?.billingLastName,
         billingPhoneNo: orderIdProvider?.chooseBillingAddress == null
             ? defaultBillingAndShippingProvider
-                ?.defaultBillingAndShipping.data?.billingPhoneNo
+            ?.defaultBillingAndShipping.data?.billingPhoneNo
             : orderIdProvider?.chooseBillingAddress?.billingPhoneNo,
         billingPostalCode: orderIdProvider?.chooseBillingAddress == null ? defaultBillingAndShippingProvider?.defaultBillingAndShipping.data?.billingPostalCode : orderIdProvider?.chooseBillingAddress?.billingPostalCode,
         billingState: orderIdProvider?.chooseBillingAddress == null ? defaultBillingAndShippingProvider?.defaultBillingAndShipping.data?.billingState : orderIdProvider?.chooseBillingAddress?.billingState,
@@ -304,7 +306,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         itemInfo: itemInfo);
 
     try {
-      debugPrint('CHECKOUT DEBUG: DÃ©but crÃ©ation commande');
+      debugPrint('CHECKOUT DEBUG: DÃ©but création commande');
       final PsResource<OrderId>? data = await getOrderIdProvider?.postData(
         requestBodyHolder: orderAndBillingParameterHolder,
         requestPathHolder: RequestPathHolder(
@@ -312,8 +314,13 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
             languageCode: psValueHolder!.languageCode,
             headerToken: psValueHolder!.headerToken),
       );
-      debugPrint(
-          'CHECKOUT DEBUG: Fin crÃ©ation commande - statut: ${data?.status}');
+      debugPrint('========== DIAGNOSTIC COMMANDE ==========');
+      debugPrint('Statut API : ${data?.status}');
+      debugPrint('Message API : ${data?.message}');
+      debugPrint('Order ID : ${data?.data?.orderId}');
+      debugPrint('Méthode de paiement : ${vendorInfoProvider?.selectedValue}');
+      debugPrint('User ID : ${psValueHolder?.loginUserId}');
+      debugPrint('=========================================');
 
       if (data?.data?.orderId != null &&
           vendorInfoProvider?.selectedValue == 1) {
@@ -339,7 +346,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         Navigator.of(context).pushNamed(RoutePaths.vendorCreditCard,
             arguments: PaymentHolder(
                 currencyId:
-                    vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
                 vendorItemBoughtProvider: vendorItemBoughtProvider,
                 orderId: data?.data?.orderId,
                 paymentAmount: totalPrice,
@@ -368,14 +375,14 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         Navigator.of(context).pushNamed(RoutePaths.vendorPayStack,
             arguments: PaymentHolder(
                 currencyId:
-                    vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
+                vendorInfoProvider?.vendorInfo.data?.vendorCurrencyId,
                 vendorItemBoughtProvider: vendorItemBoughtProvider,
                 orderId: data?.data?.orderId,
                 paymentAmount: totalPrice,
                 userId: psValueHolder!.loginUserId,
                 vendorId: widget.vendorId,
                 paymentStripeKey:
-                    vendorInfoProvider?.vendorInfo.data?.vendorPaystackKey,
+                vendorInfoProvider?.vendorInfo.data?.vendorPaystackKey,
                 userProvider: userProvider,
                 itemDetailProvider: itemDetailProvider,
                 isSingleCheckout: isSingleCheckout));
@@ -456,8 +463,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       VendorItemBoughtProvider? vendorItemBoughtProvider,
       ItemDetailProvider? itemDetailProvider) async {
     final PsResource<VendorPaypalToken>? tokenResource =
-        await vendorPayPalTokenProvider?.loadToken(
-            psValueHolder!.loginUserId!, vendorId, psValueHolder.headerToken!);
+    await vendorPayPalTokenProvider?.loadToken(
+        psValueHolder!.loginUserId!, vendorId, psValueHolder.headerToken!);
     final String? message = tokenResource?.data?.message;
 
     PsProgressDialog.dismissDialog();
@@ -488,20 +495,20 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     debugPrint('COD DEBUG vendorId: $vendorId');
 
     final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
-        VendorItemBoughtParameterHolder(
-            currencyId: itemCurrencyId,
-            isPaystack: null,
-            orderId: orderId,
-            paymentAmount: totalPrice,
-            paymentMethod: PsConst.PAYMENT_PAYPAL_METHOD,
-            paymentMethodNonce: result!.paymentMethodNonce.nonce,
-            razorId: '',
-            userId: psValueHolder?.loginUserId,
-            vendorId: vendorId,
-            isSingleCheckout: isSingleCheckout);
+    VendorItemBoughtParameterHolder(
+        currencyId: itemCurrencyId,
+        isPaystack: null,
+        orderId: orderId,
+        paymentAmount: totalPrice,
+        paymentMethod: PsConst.PAYMENT_PAYPAL_METHOD,
+        paymentMethodNonce: result!.paymentMethodNonce.nonce,
+        razorId: '',
+        userId: psValueHolder?.loginUserId,
+        vendorId: vendorId,
+        isSingleCheckout: isSingleCheckout);
 
     final PsResource<VendorItemBoughtApiStatus>? vendorItemBoughtApiStatus =
-        await vendorItemBoughtProvider?.vendorItemBought(
+    await vendorItemBoughtProvider?.vendorItemBought(
       requestBodyHolder: vendorItemBoughtParameterHolder,
       requestPathHolder: RequestPathHolder(
           loginUserId: Utils.checkUserLoginId(psValueHolder),
@@ -526,6 +533,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     }
   }
 
+
   Future<void> cashOnDelivery(
       BuildContext context,
       PsValueHolder? psValueHolder,
@@ -533,10 +541,32 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       String? itemCurrencyId,
       String? totalPrice,
       String? orderId,
-      VendorItemBoughtProvider? vendorItemBoughtProvider) async
-  {
-    final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
-    VendorItemBoughtParameterHolder(
+      VendorItemBoughtProvider? vendorItemBoughtProvider) async {
+    if (orderId == null ||
+        orderId.isEmpty ||
+        vendorItemBoughtProvider == null) {
+      if (!context.mounted) {
+        return;
+      }
+
+      showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return CheckOutDialog(
+            title: 'checkout__payment_fail'.tr,
+            message: 'Informations de commande manquantes.',
+          );
+        },
+      );
+      return;
+    }
+
+    PsResource<VendorItemBoughtApiStatus>? result;
+    String? errorMessage;
+
+    try {
+      final VendorItemBoughtParameterHolder parameterHolder =
+          VendorItemBoughtParameterHolder(
         currencyId: itemCurrencyId,
         isPaystack: '',
         orderId: orderId,
@@ -546,39 +576,73 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         razorId: '',
         userId: psValueHolder?.loginUserId,
         vendorId: vendorId,
-        isSingleCheckout: isSingleCheckout);
+        isSingleCheckout: isSingleCheckout,
+      );
 
-    await PsProgressDialog.showDialog(context);
+      debugPrint('COD: début de confirmation, orderId=$orderId');
 
-    final PsResource<VendorItemBoughtApiStatus>? vendorItemBoughtData =
-    await vendorItemBoughtProvider?.vendorItemBought(
-        requestBodyHolder: vendorItemBoughtParameterHolder,
+      await PsProgressDialog.showDialog(context);
+
+      result = await vendorItemBoughtProvider
+          .vendorItemBought(
+        requestBodyHolder: parameterHolder,
         requestPathHolder: RequestPathHolder(
-            loginUserId: Utils.checkUserLoginId(psValueHolder),
-            headerToken: psValueHolder?.headerToken,
-            languageCode: psValueHolder?.languageCode ?? 'en'));
+          loginUserId: Utils.checkUserLoginId(psValueHolder),
+          headerToken: psValueHolder?.headerToken,
+          languageCode: psValueHolder?.languageCode ?? 'en',
+        ),
+      )
+          .timeout(const Duration(seconds: 30));
 
-    if (vendorItemBoughtData?.data?.status == 'success') {
-      Navigator.of(context).pushReplacementNamed(RoutePaths.orderSuccessful,
-          arguments: <String, dynamic>{
-            'orderId': orderId,
-          });
-    } else {
-      showDialog<dynamic>(
-          context: context,
-          builder: (BuildContext context) {
-            return CheckOutDialog(
-              title: 'checkout__payment_fail'.tr,
-              message: 'check_out_payment_fail_message'.tr,
-            );
-          });
+      debugPrint('COD: réponse reçue');
+      debugPrint('COD: statut=${result?.data?.status}');
+      debugPrint('COD: message=${result?.message}');
+    } catch (e, stackTrace) {
+      debugPrint('COD: erreur=$e');
+      debugPrintStack(stackTrace: stackTrace);
+      errorMessage = 'Impossible de confirmer la commande : $e';
+    } finally {
       PsProgressDialog.dismissDialog();
     }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    if (errorMessage != null) {
+      showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return CheckOutDialog(
+            title: 'checkout__payment_fail'.tr,
+            message: errorMessage!,
+          );
+        },
+      );
+      return;
+    }
+
+    if (result?.data?.status == 'success') {
+      Navigator.of(context).pushReplacementNamed(
+        RoutePaths.orderSuccessful,
+        arguments: <String, dynamic>{
+          'orderId': orderId,
+        },
+      );
+      return;
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return CheckOutDialog(
+          title: 'checkout__payment_fail'.tr,
+          message: result?.message ??
+              'check_out_payment_fail_message'.tr,
+        );
+      },
+    );
   }
-
-
-
-
 
   Future<void> payWithRaZor(
       BuildContext context,
@@ -593,27 +657,27 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       VendorInfoProvider? vendorInfoProvider) async {
     Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
       final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
-          VendorItemBoughtParameterHolder(
-              currencyId: itemCurrencyId,
-              isPaystack: null,
-              orderId: orderId,
-              paymentAmount: totalPrice,
-              paymentMethod: PsConst.PAYMENT_RAZOR_METHOD,
-              paymentMethodNonce: '',
-              razorId: response.paymentId,
-              userId: psValueHolder?.loginUserId,
-              vendorId: vendorId,
-              isSingleCheckout: isSingleCheckout);
+      VendorItemBoughtParameterHolder(
+          currencyId: itemCurrencyId,
+          isPaystack: null,
+          orderId: orderId,
+          paymentAmount: totalPrice,
+          paymentMethod: PsConst.PAYMENT_RAZOR_METHOD,
+          paymentMethodNonce: '',
+          razorId: response.paymentId,
+          userId: psValueHolder?.loginUserId,
+          vendorId: vendorId,
+          isSingleCheckout: isSingleCheckout);
 
       await PsProgressDialog.showDialog(context);
 
       final PsResource<VendorItemBoughtApiStatus>? vendorItemBoughtApiStatus =
-          await vendorItemBoughtProvider?.vendorItemBought(
-              requestBodyHolder: vendorItemBoughtParameterHolder,
-              requestPathHolder: RequestPathHolder(
-                  loginUserId: Utils.checkUserLoginId(psValueHolder),
-                  headerToken: psValueHolder?.headerToken,
-                  languageCode: psValueHolder?.languageCode ?? 'en'));
+      await vendorItemBoughtProvider?.vendorItemBought(
+          requestBodyHolder: vendorItemBoughtParameterHolder,
+          requestPathHolder: RequestPathHolder(
+              loginUserId: Utils.checkUserLoginId(psValueHolder),
+              headerToken: psValueHolder?.headerToken,
+              languageCode: psValueHolder?.languageCode ?? 'en'));
 
       if (vendorItemBoughtApiStatus?.data?.status == 'success') {
         Navigator.of(context).pushReplacementNamed(RoutePaths.orderSuccessful,
@@ -710,20 +774,20 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     if (response.status == 'success' || response.status == 'successful') {
       PsProgressDialog.showDialog(context);
       final VendorItemBoughtParameterHolder vendorItemBoughtParameterHolder =
-          VendorItemBoughtParameterHolder(
-              currencyId: itemCurrencyId,
-              isPaystack: '',
-              orderId: orderId,
-              paymentAmount: widget.totalPrice,
-              paymentMethod: PsConst.PAYMENT_FLUTTERWAVE_METHOD,
-              paymentMethodNonce: '',
-              razorId: '',
-              userId: psValueHolder?.loginUserId,
-              vendorId: widget.vendorId,
-              isSingleCheckout: isSingleCheckout);
+      VendorItemBoughtParameterHolder(
+          currencyId: itemCurrencyId,
+          isPaystack: '',
+          orderId: orderId,
+          paymentAmount: widget.totalPrice,
+          paymentMethod: PsConst.PAYMENT_FLUTTERWAVE_METHOD,
+          paymentMethodNonce: '',
+          razorId: '',
+          userId: psValueHolder?.loginUserId,
+          vendorId: widget.vendorId,
+          isSingleCheckout: isSingleCheckout);
 
       final PsResource<VendorItemBoughtApiStatus>? vendorItemBoughtApiStatus =
-          await vendorItemBoughtProvider?.vendorItemBought(
+      await vendorItemBoughtProvider?.vendorItemBought(
         requestBodyHolder: vendorItemBoughtParameterHolder,
         requestPathHolder: RequestPathHolder(
             loginUserId: Utils.checkUserLoginId(psValueHolder),
@@ -758,17 +822,19 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
   }
 
   Future<void> payWithMaishaPay(
-    String? orderId,
-    String? itemCurrencyId, {
-    String provider = '',
-    String walletId = '',
-  }) async {
+      String? orderId,
+      String? itemCurrencyId, {
+        String provider = '',
+        String walletId = '',
+      }) async {
     if (orderId == null ||
         psValueHolder?.loginUserId == null ||
         psValueHolder?.headerToken == null) {
       PsProgressDialog.dismissDialog();
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       showDialog<void>(
         context: context,
@@ -788,11 +854,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) {
+      builder: (BuildContext dialogContext) {
         return PopScope(
           canPop: false,
           child: StatefulBuilder(
-            builder: (context, setDialogState) {
+            builder: (BuildContext context, StateSetter setDialogState) {
               updateProgress = setDialogState;
 
               return AlertDialog(
@@ -828,7 +894,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                     const SizedBox(height: 8),
                     const Text(
                       'Ne fermez pas cette fenÃªtre et ne relancez '
-                      'pas le paiement pendant la vÃ©rification.',
+                          'pas le paiement pendant la vÃ©rification.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -851,7 +917,9 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     }
 
     void closeProgress() {
-      if (!progressDialogVisible) return;
+      if (!progressDialogVisible) {
+        return;
+      }
 
       progressDialogVisible = false;
 
@@ -862,7 +930,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
     try {
       final MaishaPayResult result =
-          await MaishaPayService.initiateOrderPayment(
+      await MaishaPayService.initiateOrderPayment(
         orderId: orderId,
         provider: provider,
         walletId: walletId,
@@ -893,7 +961,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
         updateMessage(
           'VÃ©rification du paiement... '
-          '${attempt + 1}/20',
+              '${attempt + 1}/20',
         );
 
         final MaishaPayResult status = await MaishaPayService.checkStatus(
