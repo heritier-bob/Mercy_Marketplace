@@ -893,8 +893,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Ne fermez pas cette fenÃªtre et ne relancez '
-                          'pas le paiement pendant la vÃ©rification.',
+                      'Ne fermez pas cette fenétre et ne relancez '
+                          'pas le paiement pendant la vérification.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -948,7 +948,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           context: context,
           builder: (_) => ErrorDialog(
             message: result.errorMessage ??
-                'Impossible dâ€™initialiser le paiement MaishaPay.',
+                'Impossible d\'initialiser le paiement MaishaPay.',
           ),
         );
         return;
@@ -960,7 +960,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         if (!mounted) return;
 
         updateMessage(
-          'VÃ©rification du paiement... '
+          'Vérification du paiement... '
               '${attempt + 1}/20',
         );
 
@@ -988,13 +988,36 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           return;
         }
 
-        if (currentStatus == 'FAILED') {
+        // Vérification des statuts d'échec / annulation / solde insuffisant
+        final bool isFailureStatus = currentStatus == 'FAILED' ||
+            currentStatus == 'CANCELLED' ||
+            currentStatus == 'DECLINED' ||
+            currentStatus == 'REJECTED' ||
+            currentStatus == 'EXPIRED' ||
+            currentStatus == 'REFUSED' ||
+            currentStatus == 'ERROR' ||
+            currentStatus == 'INSUFFICIENT_FUNDS' ||
+            currentStatus == 'FAILED_TRANSACTION';
+
+        if (isFailureStatus ||
+            (!status.isSuccess && status.errorMessage != null) ||
+            (currentStatus != 'PENDING' &&
+                currentStatus != 'PROCESSING' &&
+                currentStatus != 'SUCCESS' &&
+                currentStatus != 'INITIATED')) {
           closeProgress();
+
+          final String failureReason = status.errorMessage ??
+              (currentStatus == 'INSUFFICIENT_FUNDS'
+                  ? 'Solde insuffisant sur votre compte Mobile Money.'
+                  : currentStatus == 'CANCELLED'
+                      ? 'Paiement annulé par l\'utilisateur.'
+                      : 'Le paiement MaishaPay a échoué (${status.status ?? currentStatus}).');
 
           showDialog<void>(
             context: context,
-            builder: (_) => const ErrorDialog(
-              message: 'Le paiement MaishaPay a Ã©chouÃ©.',
+            builder: (_) => ErrorDialog(
+              message: failureReason,
             ),
           );
           return;
@@ -1015,7 +1038,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         context: context,
         builder: (_) => const ErrorDialog(
           message: 'Le paiement est toujours en attente. '
-              'Ne le relance pas : vÃ©rifie le statut de la '
+              'Ne le relance pas : vérifie le statut de la '
               'transaction avant toute nouvelle tentative.',
         ),
       );
@@ -1030,8 +1053,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       showDialog<void>(
         context: context,
         builder: (_) => const ErrorDialog(
-          message: 'Impossible de vÃ©rifier le paiement pour '
-              'le moment. VÃ©rifie le statut de la transaction '
+          message: 'Impossible de vérifier le paiement pour '
+              'le moment. Vérifie le statut de la transaction '
               'avant de rÃ©essayer.',
         ),
       );
