@@ -1,16 +1,17 @@
-﻿import 'dart:async';
-
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_braintree/flutter_braintree.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutterwave_standard_smart/flutterwave.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+
+import 'dart:async';
 import '../../../../common/maishapay/maishapay_wallet_sheet.dart';
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
 import '../../../../../../core/vendor/api/common/ps_resource.dart';
+import '../../../../../../core/vendor/api/common/ps_status.dart';
 import '../../../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../../../core/vendor/provider/add_to_cart/add_to_cart_provider.dart';
 import '../../../../../../core/vendor/provider/default_billing_and_shipping/default_shipping_billing_provider.dart';
@@ -77,16 +78,14 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       String? orderId,
       String? itemCurrencyId,
       ) async {
-    final Map<String, String>? details = await MaishaPayWalletSheet.show(
+    final details = await MaishaPayWalletSheet.show(
       context,
       amount: widget.totalPrice ?? '0.00',
       currency: widget.vendorCurrencyShortForm ?? '',
       purposeLabel: 'Paiement de commande',
     );
 
-    if (details == null || !mounted) {
-      return;
-    }
+    if (details == null || !mounted) return;
 
     await payWithMaishaPay(
       orderId,
@@ -183,7 +182,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
               for (ShoppingCartItem item in widget.shoppingCartList) {
                 debugPrint(
-                    'CHECKOUT DEBUG: dÃ©but vÃ©rification produit ${item.itemId}');
+                    'CHECKOUT DEBUG: début vérification produit ${item.itemId}');
                 final PsResource<Product> product =
                 await itemDetailProvider!.onlyCheckItemBought(
                     requestPathHolder: RequestPathHolder(
@@ -192,7 +191,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                       languageCode: psValueHolder?.languageCode ?? 'en',
                     ));
                 debugPrint(
-                    'CHECKOUT DEBUG: Fin vÃ©rification produit ${item.itemId}');
+                    'CHECKOUT DEBUG: Fin vérification produit ${item.itemId}');
 
                 /// Item Quantity
                 product.data?.productRelation
@@ -306,7 +305,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         itemInfo: itemInfo);
 
     try {
-      debugPrint('CHECKOUT DEBUG: DÃ©but création commande');
+      debugPrint('CHECKOUT DEBUG: Début création commande');
       final PsResource<OrderId>? data = await getOrderIdProvider?.postData(
         requestBodyHolder: orderAndBillingParameterHolder,
         requestPathHolder: RequestPathHolder(
@@ -314,13 +313,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
             languageCode: psValueHolder!.languageCode,
             headerToken: psValueHolder!.headerToken),
       );
-      debugPrint('========== DIAGNOSTIC COMMANDE ==========');
-      debugPrint('Statut API : ${data?.status}');
-      debugPrint('Message API : ${data?.message}');
-      debugPrint('Order ID : ${data?.data?.orderId}');
-      debugPrint('Méthode de paiement : ${vendorInfoProvider?.selectedValue}');
-      debugPrint('User ID : ${psValueHolder?.loginUserId}');
-      debugPrint('=========================================');
+      debugPrint(
+          'CHECKOUT DEBUG: Fin création commande - statut: ${data?.status}');
 
       if (data?.data?.orderId != null &&
           vendorInfoProvider?.selectedValue == 1) {
@@ -445,7 +439,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           context: context,
           builder: (BuildContext context) {
             return ErrorDialog(
-              message: 'Erreur lors de la crÃ©ation de la commande : $e',
+              message: 'Erreur lors de la création de la commande : $e',
             );
           });
     }
@@ -533,7 +527,6 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     }
   }
 
-
   Future<void> cashOnDelivery(
       BuildContext context,
       PsValueHolder? psValueHolder,
@@ -541,13 +534,12 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       String? itemCurrencyId,
       String? totalPrice,
       String? orderId,
-      VendorItemBoughtProvider? vendorItemBoughtProvider) async {
+      VendorItemBoughtProvider? vendorItemBoughtProvider,
+      ) async {
     if (orderId == null ||
         orderId.isEmpty ||
         vendorItemBoughtProvider == null) {
-      if (!context.mounted) {
-        return;
-      }
+      if (!context.mounted) return;
 
       showDialog<void>(
         context: context,
@@ -566,7 +558,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
 
     try {
       final VendorItemBoughtParameterHolder parameterHolder =
-          VendorItemBoughtParameterHolder(
+      VendorItemBoughtParameterHolder(
         currencyId: itemCurrencyId,
         isPaystack: '',
         orderId: orderId,
@@ -597,6 +589,10 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       debugPrint('COD: réponse reçue');
       debugPrint('COD: statut=${result?.data?.status}');
       debugPrint('COD: message=${result?.message}');
+    } on TimeoutException {
+      errorMessage =
+      'Le serveur met trop de temps à répondre. '
+          'Vérifie le statut de ta commande avant de réessayer.';
     } catch (e, stackTrace) {
       debugPrint('COD: erreur=$e');
       debugPrintStack(stackTrace: stackTrace);
@@ -622,7 +618,19 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       return;
     }
 
-    if (result?.data?.status == 'success') {
+    final bool isSuccess = result?.status == PsStatus.SUCCESS ||
+        result?.data?.status == 'success' ||
+        result?.data?.status == 'SUCCESS' ||
+        result?.data?.status == '1' ||
+        result?.data?.status?.toLowerCase() == 'success';
+
+    if (isSuccess) {
+      addToCartProvider.loadData(
+          requestPathHolder: RequestPathHolder(
+              isCheckoutPage: PsConst.ZERO,
+              loginUserId: psValueHolder?.loginUserId,
+              languageCode: psValueHolder?.languageCode));
+
       Navigator.of(context).pushReplacementNamed(
         RoutePaths.orderSuccessful,
         arguments: <String, dynamic>{
@@ -637,7 +645,8 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       builder: (BuildContext dialogContext) {
         return CheckOutDialog(
           title: 'checkout__payment_fail'.tr,
-          message: result?.message ??
+          message: result?.data?.message ??
+              result?.message ??
               'check_out_payment_fail_message'.tr,
         );
       },
@@ -832,9 +841,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         psValueHolder?.headerToken == null) {
       PsProgressDialog.dismissDialog();
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       showDialog<void>(
         context: context,
@@ -854,11 +861,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
+      builder: (dialogContext) {
         return PopScope(
           canPop: false,
           child: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setDialogState) {
+            builder: (context, setDialogState) {
               updateProgress = setDialogState;
 
               return AlertDialog(
@@ -917,9 +924,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
     }
 
     void closeProgress() {
-      if (!progressDialogVisible) {
-        return;
-      }
+      if (!progressDialogVisible) return;
 
       progressDialogVisible = false;
 
@@ -988,36 +993,13 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
           return;
         }
 
-        // Vérification des statuts d'échec / annulation / solde insuffisant
-        final bool isFailureStatus = currentStatus == 'FAILED' ||
-            currentStatus == 'CANCELLED' ||
-            currentStatus == 'DECLINED' ||
-            currentStatus == 'REJECTED' ||
-            currentStatus == 'EXPIRED' ||
-            currentStatus == 'REFUSED' ||
-            currentStatus == 'ERROR' ||
-            currentStatus == 'INSUFFICIENT_FUNDS' ||
-            currentStatus == 'FAILED_TRANSACTION';
-
-        if (isFailureStatus ||
-            (!status.isSuccess && status.errorMessage != null) ||
-            (currentStatus != 'PENDING' &&
-                currentStatus != 'PROCESSING' &&
-                currentStatus != 'SUCCESS' &&
-                currentStatus != 'INITIATED')) {
+        if (currentStatus == 'FAILED') {
           closeProgress();
-
-          final String failureReason = status.errorMessage ??
-              (currentStatus == 'INSUFFICIENT_FUNDS'
-                  ? 'Solde insuffisant sur votre compte Mobile Money.'
-                  : currentStatus == 'CANCELLED'
-                      ? 'Paiement annulé par l\'utilisateur.'
-                      : 'Le paiement MaishaPay a échoué (${status.status ?? currentStatus}).');
 
           showDialog<void>(
             context: context,
-            builder: (_) => ErrorDialog(
-              message: failureReason,
+            builder: (_) => const ErrorDialog(
+              message: 'Le paiement MaishaPay a échoué.',
             ),
           );
           return;
@@ -1055,7 +1037,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         builder: (_) => const ErrorDialog(
           message: 'Impossible de vérifier le paiement pour '
               'le moment. Vérifie le statut de la transaction '
-              'avant de rÃ©essayer.',
+              'avant de réessayer.',
         ),
       );
     }
