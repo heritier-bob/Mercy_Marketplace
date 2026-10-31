@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -26,10 +26,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.panaceasoft.psxmpc.braintree</string>
+			<string>com.mercy.mercymarketplace.payments</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.panaceasoft.psxmpc.braintree</string>
+				<string>com.mercy.mercymarketplace.payments</string>
 			</array>
 		</dict>
 		<dict>
@@ -49,7 +49,7 @@
 			<string>com.panaceasoft.psxmpc</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.panaceasoft.psxmpc.app</string>
+				<string>com.mercy.mercymarketplace.app</string>
 			</array>
 		</dict>
 		<dict>
@@ -162,3 +162,5 @@
 	<true/>	
 </dict>
 </plist>
+
+

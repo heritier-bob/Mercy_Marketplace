@@ -128,23 +128,26 @@ class _HomeViewState extends State<DashboardView>
 
   @override
   void initState() {
-    initDynamicLinks(context);
+    super.initState();
 
     animationController =
         AnimationController(duration: PsConfig.animation_duration, vsync: this);
 
     animationControllerForFab = AnimationController(
         duration: const Duration(milliseconds: 300), vsync: this, value: 1);
-    super.initState();
 
     WidgetsBinding.instance.addObserver(this);
 
-    // resumeStateDynamicLinks(context);
+    initDynamicLinks();
   }
 
   @override
   void dispose() {
+    _deepLinkSubscription?.cancel();
+
     animationController.dispose();
+    animationControllerForFab.dispose();
+
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -181,6 +184,8 @@ class _HomeViewState extends State<DashboardView>
   //   FirebaseDynamicLinks.instance.onLink;
   // }
   final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _deepLinkSubscription;
+  String? _lastHandledDeepLink;
   // Future<void> resumeStateDynamicLinks(BuildContext context) async {
   //   String? itemId = '';
   //   // Listen for incoming deep links
@@ -207,25 +212,59 @@ class _HomeViewState extends State<DashboardView>
   //   });
   // }
 
-  Future<void> initDynamicLinks(BuildContext context) async {
-    // Future<dynamic>.delayed(const Duration(seconds: 3));
-    String? itemId = '';
-     final Uri? deepLinks = await _appLinks.getLatestLink();
-    if (deepLinks != null) {
-      final Map<String, String> queryParameters = deepLinks.queryParameters;
-      if (queryParameters.isNotEmpty) {
-        itemId = queryParameters['item_id'];
-        if(itemId == null || itemId == '') {
-          return;
-        }
-        final ProductDetailIntentHolder holder = ProductDetailIntentHolder(
-            productId: itemId,
-            heroTagImage: '-1' + itemId + PsConst.HERO_TAG__IMAGE,
-            heroTagTitle: '-1' + itemId + PsConst.HERO_TAG__TITLE);
-        Navigator.pushNamed(context, RoutePaths.productDetail,
-            arguments: holder);
+  Future<void> initDynamicLinks() async {
+    // Écouter les liens reçus lorsque l'application est ouverte.
+    _deepLinkSubscription = _appLinks.uriLinkStream.listen(
+      (Uri uri) {
+        handleDeepLink(uri);
+      },
+      onError: (Object error) {
+        debugPrint('Erreur réception Deep Link : $error');
+      },
+    );
+
+    // Récupérer le lien ayant ouvert l'application.
+    try {
+      final Uri? initialLink = await _appLinks.getInitialLink();
+
+      if (initialLink != null) {
+        handleDeepLink(initialLink);
       }
+    } catch (e) {
+      debugPrint('Erreur récupération lien initial : $e');
     }
+  }
+
+  void handleDeepLink(Uri uri) {
+    if (!mounted) return;
+
+    // Éviter de traiter deux fois le même lien.
+    if (_lastHandledDeepLink == uri.toString()) return;
+    _lastHandledDeepLink = uri.toString();
+
+    final String? itemId = uri.queryParameters['item_id'];
+
+    if (itemId == null || itemId.isEmpty) {
+      debugPrint('Deep Link reçu sans item_id : $uri');
+      return;
+    }
+
+    final ProductDetailIntentHolder holder = ProductDetailIntentHolder(
+      productId: itemId,
+      heroTagImage: '-1' + itemId + PsConst.HERO_TAG__IMAGE,
+      heroTagTitle: '-1' + itemId + PsConst.HERO_TAG__TITLE,
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      Navigator.pushNamed(
+        context,
+        RoutePaths.productDetail,
+        arguments: holder,
+      );
+    });
+
 
     // if (!isResumed) {
     // ignore: prefer_final_locals

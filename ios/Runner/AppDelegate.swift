@@ -1,4 +1,4 @@
-import UIKit
+﻿import UIKit
 import Flutter
 import Firebase
 import Braintree
@@ -26,7 +26,7 @@ import app_links
     FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
         self, factoryId: "listTile", nativeAdFactory: listTileFactory)
         
-    BTAppContextSwitcher.setReturnURLScheme("com.panaceasoft.psxmpc.braintree")
+    BTAppContextSwitcher.setReturnURLScheme("com.mercy.mercymarketplace.payments")
        
    if #available(iOS 10.0, *) {
      UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
@@ -38,9 +38,9 @@ import app_links
 
   override
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any]) -> Bool {
-    if url.scheme?.localizedCaseInsensitiveCompare("com.panaceasoft.psxmpc.braintree") == .orderedSame {
+    if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.payments") == .orderedSame {
         return BTAppContextSwitcher.handleOpenURL(url)
-    }else if url.scheme?.localizedCaseInsensitiveCompare("com.panaceasoft.psxmpc.app") == .orderedSame {
+    }else if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.app") == .orderedSame {
         if let url = AppLinks.shared.getLink(launchOptions: options) {
           // We have a link, propagate it to your Flutter app or not
           AppLinks.shared.handleLink(url: url)
@@ -55,7 +55,7 @@ import app_links
 // If you support iOS 8, add the following method.
 override
 func application(_ application: UIApplication, open url: URL, sourceApplication: String?, annotation: Any) -> Bool {
-    if url.scheme?.localizedCaseInsensitiveCompare("com.panaceasoft.psxmpc.braintree") == .orderedSame {
+    if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.payments") == .orderedSame {
         return BTAppContextSwitcher.handleOpenURL(url)
     }
     return false
@@ -74,3 +74,5 @@ func application(_ application: UIApplication, open url: URL, sourceApplication:
     }
 }
 //FLTGoogleMobileAdsPlugin
+
+
