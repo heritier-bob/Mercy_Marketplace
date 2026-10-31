@@ -12,8 +12,8 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.mercy.mercymarketplace
-      integrations:
-        app_store_connect: Mercy
+    integrations:
+      app_store_connect: Mercy
 
     scripts:
       - name: Get Flutter packages
