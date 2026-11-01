@@ -58,7 +58,6 @@ post_install do |installer|
     end
   end
 end
-end
 
 # Add test dependency matching google_mobile_ads.podspec.
 # target 'google_mobile_ads_exampleTests' do
