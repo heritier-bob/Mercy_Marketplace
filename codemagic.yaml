@@ -19,10 +19,10 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
 
-      - name: Install CocoaPods dependencies
+      - name: Update Stripe CocoaPods dependencies
         script: |
           cd ios
-          pod install --repo-update
+          pod update Stripe StripeApplePay StripePaymentSheet StripePayments StripePaymentsUI StripeFinancialConnections --repo-update
 
       - name: Set up code signing
         script: xcode-project use-profiles
