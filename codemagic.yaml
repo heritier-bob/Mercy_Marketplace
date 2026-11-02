@@ -22,7 +22,7 @@ workflows:
       - name: Update Stripe CocoaPods dependencies
         script: |
           cd ios
-          pod update Stripe StripeApplePay StripePaymentSheet StripePayments StripePaymentsUI StripeFinancialConnections --repo-update
+          pod update StripeApplePay --repo-update
 
       - name: Set up code signing
         script: xcode-project use-profiles
