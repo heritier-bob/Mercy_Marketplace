@@ -819,8 +819,9 @@ class UserProvider extends PsProvider<User> {
           message: e.message,
         );
       }
-    } catch (e) {
-      print(e);
+    } catch (e, stackTrace) {
+      debugPrint('APPLE SIGN-IN ERROR: $e');
+      debugPrint('APPLE SIGN-IN STACKTRACE: $stackTrace');
       return null;
     }
   }

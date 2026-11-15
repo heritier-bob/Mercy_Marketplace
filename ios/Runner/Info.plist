@@ -110,7 +110,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>$(PRODUCT_NAME) requires user location to tag when user upload post.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>This app does not require access to the microphone.</string>
+    <string>Mercy Marketplace uses the microphone to record audio when you capture videos of products or services for your listings.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>$(PRODUCT_NAME) requires for the map service.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
