@@ -51,313 +51,236 @@ MobileTheme? _mobileTheme;
 
 // ignore: must_be_immutable
 class AppLoadingView extends StatelessWidget {
+  void _navigateFallback(BuildContext context, AppInfoProvider provider) {
+    if (!context.mounted) return;
+    final PsValueHolder? vHolder =
+        valueHolder ?? Provider.of<PsValueHolder?>(context, listen: false);
+
+    if (vHolder?.isToShowIntroSlider == true) {
+      Navigator.pushReplacementNamed(context, RoutePaths.introSlider,
+          arguments: false);
+    } else if (vHolder?.isForceLogin == true &&
+        Utils.checkUserLoginId(vHolder!) == 'nologinuser') {
+      Navigator.pushReplacementNamed(context, RoutePaths.login_container);
+    } else if (vHolder?.isLanguageConfig == true &&
+        vHolder!.showOnboardLanguage) {
+      Navigator.pushReplacementNamed(context, RoutePaths.languagesetting);
+    } else {
+      if (vHolder?.locationId != null && vHolder!.locationId!.isNotEmpty) {
+        Navigator.pushReplacementNamed(context, RoutePaths.home);
+      } else {
+        Navigator.pushReplacementNamed(context, RoutePaths.itemLocationList);
+      }
+    }
+  }
+
   Future<dynamic> callDateFunction(
       AppInfoProvider provider,
       ClearAllDataProvider? clearAllDataProvider,
       LanguageProvider languageProvider,
       BuildContext context) async {
-    // String? realStartDate = '0';
-    // String realEndDate = '0';
-    if (await Utils.checkInternetConnectivity()) {
-      final MobileColorProvider mobileColorsProvider =
-          Provider.of<MobileColorProvider>(context, listen: false);
+    try {
+      if (await Utils.checkInternetConnectivity()) {
+        final MobileColorProvider mobileColorsProvider =
+            Provider.of<MobileColorProvider>(context, listen: false);
 
-      final AppInfoParameterHolder appInfoParameterHolder =
-          AppInfoParameterHolder(
-              languageCode: langProvider.currentLocale.languageCode,
-              countryCode: langProvider.currentLocale.countryCode);
+        final AppInfoParameterHolder appInfoParameterHolder =
+            AppInfoParameterHolder(
+                languageCode: langProvider.currentLocale.languageCode,
+                countryCode: langProvider.currentLocale.countryCode);
 
-      final PsResource<PSAppInfo> _psAppInfo = await provider.postData(
-          requestBodyHolder: appInfoParameterHolder,
-          requestPathHolder: RequestPathHolder(
-              loginUserId: Utils.checkUserLoginId(provider.psValueHolder!)));
+        // Limite la requête d'initialisation à 7 secondes pour éviter le blocage indéfini du splash screen
+        final PsResource<PSAppInfo> _psAppInfo = await provider
+            .postData(
+                requestBodyHolder: appInfoParameterHolder,
+                requestPathHolder: RequestPathHolder(
+                    loginUserId: Utils.checkUserLoginId(provider.psValueHolder!)))
+            .timeout(const Duration(seconds: 7), onTimeout: () {
+          return PsResource<PSAppInfo>(PsStatus.ERROR, 'Timeout', null);
+        });
 
-      if (_psAppInfo.status == PsStatus.SUCCESS) {
-        if (_psAppInfo.data != null &&
-            (_psAppInfo.data!.packageInAppPurchaseKeyInAndroid != null ||
-                _psAppInfo.data!.packageInAppPurchaseKeyInIOS != null)) {
+        if (_psAppInfo.status == PsStatus.SUCCESS && _psAppInfo.data != null) {
+          if (_psAppInfo.data!.packageInAppPurchaseKeyInAndroid != null ||
+              _psAppInfo.data!.packageInAppPurchaseKeyInIOS != null) {
+            await provider.replacePackageIAPKeys(
+                _psAppInfo.data!.packageInAppPurchaseKeyInAndroid ?? '',
+                _psAppInfo.data!.packageInAppPurchaseKeyInIOS ?? '');
+          }
+          if (_psAppInfo.data!.appSetting?.isSubLocation != null &&
+              _psAppInfo.data!.appSetting!.isSubLocation == PsConst.ONE) {
+            provider.isSubLocation = true;
+          } else {
+            provider.isSubLocation = false;
+          }
+
+          if (_psAppInfo.data!.uploadSetting != null) {
+            await provider.replaceUploadSetting(_psAppInfo.data!.uploadSetting!);
+          }
+
+          if (_psAppInfo.data!.vendorConFig?.vendorFeatureSetting != null) {
+            await provider.replaceVendorFeatureSetting(
+                _psAppInfo.data!.vendorConFig!.vendorFeatureSetting!);
+          }
+          if (_psAppInfo.data!.vendorConFig?.vendorCheckoutSetting != null) {
+            await provider.replaceCheckoutFeatureOn(
+                _psAppInfo.data!.vendorConFig!.vendorCheckoutSetting!);
+          }
+          if (_psAppInfo.data!.appSetting?.hidePriceSetting != null) {
+            await provider.replaceHidePriceSetting(
+                _psAppInfo.data!.appSetting!.hidePriceSetting!);
+          }
+          if (_psAppInfo.data!.flutterwaveEnabled != null) {
+            await provider
+                .replaceFlutterwaveEnabled(_psAppInfo.data!.flutterwaveEnabled!);
+          }
+          if (_psAppInfo.data!.flutterwavePublicKey != null) {
+            await provider.replaceFlutterwavePublicKey(
+                _psAppInfo.data!.flutterwavePublicKey!);
+          }
+          if (_psAppInfo
+                  .data!.psMobileConfigSetting?.themeComponentAttrChangeCode !=
+              null) {
+            await provider.replaceThemeComponentAttrChangeCode(_psAppInfo
+                .data!.psMobileConfigSetting!.themeComponentAttrChangeCode!);
+          }
+
+          if (_psAppInfo.data!.vendorConFig?.vendorSubscriptionSetting != null) {
+            await provider.replaceVendorSubscriptionSetting(
+                _psAppInfo.data!.vendorConFig!.vendorSubscriptionSetting!);
+          }
+          if (_psAppInfo.data!.defaultCurrency?.id != null) {
+            await provider.replaceDefaultCurrency(
+                _psAppInfo.data!.defaultCurrency!.id!,
+                _psAppInfo.data!.defaultCurrency!.currencySymbol ?? '');
+          }
+
+          if (_psAppInfo.data!.defaultPhoneCountryCode?.countryCode != null) {
+            await provider.replaceDefaultPhoneCountryCode(
+                _psAppInfo.data!.defaultPhoneCountryCode!.countryCode!,
+                _psAppInfo.data!.defaultPhoneCountryCode!.countryName ?? '');
+          }
+
+          if (_psAppInfo.data!.appSetting?.latitude != null &&
+              _psAppInfo.data!.appSetting?.longitude != null) {
+            await provider.replaceDefaultLatLng(
+                _psAppInfo.data!.appSetting!.latitude!,
+                _psAppInfo.data!.appSetting!.longitude!);
+          }
+
+          if (_psAppInfo.data!.psMobileConfigSetting?.includedLanguages != null) {
+            await langProvider.setSupportedLocales(
+                Language.getLanguageCodeStringList(
+                    _psAppInfo.data!.psMobileConfigSetting!.includedLanguages!));
+          }
+
+          if (_psAppInfo.data!.psMobileConfigSetting != null) {
+            await provider.replaceMobileConfigSetting(
+                _psAppInfo.data!.psMobileConfigSetting!);
+
+            if (_psAppInfo.data!.psMobileConfigSetting!.clolorChangeCode !=
+                valueHolder?.colorChangeCode) {
+              await mobileColorsProvider.loadData(
+                  dataConfig: DataConfiguration(
+                      dataSourceType: DataSourceType.FULL_CACHE),
+                  requestPathHolder: RequestPathHolder(
+                    loginUserId: valueHolder?.loginUserId,
+                  ));
+            }
+
+            if (_psAppInfo
+                    .data!.psMobileConfigSetting!.themeComponentAttrChangeCode !=
+                valueHolder?.themeComponentAttrChangeCode) {
+              await themeProvider.loadData();
+              await PsApiService()
+                  .getAllThemeInfoForMobile(valueHolder?.languageCode ?? 'fr')
+                  .then((PsResource<MobileTheme> value) {
+                if (value.data != null) {
+                  _mobileTheme = value.data;
+                }
+              }).catchError((dynamic e) {});
+            } else {
+              await themeProvider.loadThemeFromDB();
+            }
+
+            if (!languageProvider.isUserChangesLocalLanguage() &&
+                _psAppInfo.data!.psMobileConfigSetting!.defaultLanguage != null) {
+              final Language languageFromApi =
+                  _psAppInfo.data!.psMobileConfigSetting!.defaultLanguage!;
+
+              await langProvider.setLocale(languageFromApi.toLocale(),
+                  languageFromApi.code!, languageFromApi.id!);
+              await languageProvider.addLanguage(languageFromApi);
+            }
+          }
+
           await provider.replacePackageIAPKeys(
               _psAppInfo.data!.packageInAppPurchaseKeyInAndroid ?? '',
               _psAppInfo.data!.packageInAppPurchaseKeyInIOS ?? '');
-        }
-        if (_psAppInfo.data!.appSetting!.isSubLocation != null &&
-            _psAppInfo.data!.appSetting!.isSubLocation == PsConst.ONE) {
-          provider.isSubLocation = true;
-        } else {
-          provider.isSubLocation = false;
-        }
-        // await provider.replaceDate(realStartDate!, realEndDate);
 
-        if (_psAppInfo.data!.uploadSetting != null) {
-          await provider.replaceUploadSetting(_psAppInfo.data!.uploadSetting!);
-        }
+          if (_psAppInfo.data!.appSetting != null) {
+            if (_psAppInfo.data!.appSetting!.isBlockedDisabled != null) {
+              await provider.replaceIsBlockeFeatureDisabled(
+                  _psAppInfo.data!.appSetting!.isBlockedDisabled!);
+            }
 
-        if (_psAppInfo.data!.vendorConFig!.vendorFeatureSetting != null) {
-          await provider.replaceVendorFeatureSetting(
-              _psAppInfo.data!.vendorConFig!.vendorFeatureSetting!);
-        }
-        if (_psAppInfo.data!.vendorConFig!.vendorCheckoutSetting != null) {
-          await provider.replaceCheckoutFeatureOn(
-              _psAppInfo.data!.vendorConFig!.vendorCheckoutSetting!);
-        }
-        if (_psAppInfo.data!.appSetting!.hidePriceSetting != null) {
-          await provider.replaceHidePriceSetting(
-              _psAppInfo.data!.appSetting!.hidePriceSetting!);
-        }
-        if (_psAppInfo.data!.flutterwaveEnabled != null) {
-          await provider
-              .replaceFlutterwaveEnabled(_psAppInfo.data!.flutterwaveEnabled!);
-        }
-        if (_psAppInfo.data!.flutterwavePublicKey != null) {
-          await provider.replaceFlutterwavePublicKey(
-              _psAppInfo.data!.flutterwavePublicKey!);
-        }
-        if (_psAppInfo
-                .data!.psMobileConfigSetting!.themeComponentAttrChangeCode !=
-            null) {
-          await provider.replaceThemeComponentAttrChangeCode(_psAppInfo
-              .data!.psMobileConfigSetting!.themeComponentAttrChangeCode!);
-        }
+            if (_psAppInfo.data!.appSetting!.isPaidApp != null) {
+              await provider
+                  .replaceIsPaidApp(_psAppInfo.data!.appSetting!.isPaidApp!);
+            }
+            if (_psAppInfo.data?.appSetting?.isPromoteEnable != null) {
+              await provider.replaceIsPromoteEnable(
+                  _psAppInfo.data!.appSetting!.isPromoteEnable!);
+            }
+            if (_psAppInfo.data!.appSetting!.selectPriceType != null) {
+              await provider.replaceSelectPriceType(
+                  _psAppInfo.data!.appSetting!.selectPriceType!);
+            }
 
-        if (_psAppInfo.data!.vendorConFig!.vendorSubscriptionSetting != null) {
-          await provider.replaceVendorSubscriptionSetting(
-              _psAppInfo.data!.vendorConFig!.vendorSubscriptionSetting!);
-        }
-        if (_psAppInfo.data!.defaultCurrency != null) {
-          await provider.replaceDefaultCurrency(
-              _psAppInfo.data!.defaultCurrency!.id!,
-              _psAppInfo.data!.defaultCurrency!.currencySymbol!);
-        }
+            if (_psAppInfo.data!.appSetting!.selectChatType != null) {
+              await provider.replaceSelectChatType(
+                  _psAppInfo.data!.appSetting!.selectChatType!);
+            }
 
-        if (_psAppInfo.data!.defaultPhoneCountryCode != null) {
-          await provider.replaceDefaultPhoneCountryCode(
-              _psAppInfo.data!.defaultPhoneCountryCode!.countryCode!,
-              _psAppInfo.data!.defaultPhoneCountryCode!.countryName!);
-        }
+            if (_psAppInfo.data!.appSetting!.isSubCatSubscribe != null) {
+              await provider.replaceIsSubCatSubscribe(
+                  _psAppInfo.data!.appSetting!.isSubCatSubscribe!);
+            }
 
-        if (_psAppInfo.data!.appSetting!.latitude != null &&
-            _psAppInfo.data!.appSetting!.longitude != null) {
-          await provider.replaceDefaultLatLng(
-              _psAppInfo.data!.appSetting!.latitude!,
-              _psAppInfo.data!.appSetting!.longitude!);
-        }
+            if (_psAppInfo.data!.appSetting!.isSubLocation != null) {
+              await provider.replaceIsSubLocation(
+                  _psAppInfo.data!.appSetting!.isSubLocation!);
+            }
+            if (_psAppInfo.data!.appSetting!.soldoutFeatureSetting != null) {
+              await provider.replaceSoldOutFeatureSetting(
+                  _psAppInfo.data!.appSetting!.soldoutFeatureSetting!);
+            }
 
-        if (_psAppInfo.data!.psMobileConfigSetting!.includedLanguages != null) {
-          await langProvider.setSupportedLocales(
-              Language.getLanguageCodeStringList(
-                  _psAppInfo.data!.psMobileConfigSetting!.includedLanguages!));
-        }
+            if (_psAppInfo.data!.appSetting!.maxImageCount != null) {
+              await provider.replaceMaxImageCount(
+                  int.parse(_psAppInfo.data!.appSetting!.maxImageCount!));
+            }
+          }
 
-        if (_psAppInfo.data!.psMobileConfigSetting != null) {
-          await provider.replaceMobileConfigSetting(
-              _psAppInfo.data!.psMobileConfigSetting!);
-
-          if (_psAppInfo.data!.psMobileConfigSetting!.clolorChangeCode !=
-              valueHolder!.colorChangeCode) {
-             await mobileColorsProvider.loadData(
-              dataConfig:
-                  DataConfiguration(dataSourceType: DataSourceType.FULL_CACHE),
-              requestPathHolder: RequestPathHolder(
-                loginUserId: valueHolder!.loginUserId,
-              )              
-            );
-
-          } 
-          // else {
-          //   mobileColorProvider.loadColorFromDB(); // Call From DB
-          // }
-
-          if (_psAppInfo
-                  .data!.psMobileConfigSetting!.themeComponentAttrChangeCode !=
-              valueHolder!.themeComponentAttrChangeCode) {
-            await themeProvider.loadData();
-            await PsApiService()
-                .getAllThemeInfoForMobile(valueHolder?.languageCode ?? 'fr')
-                .then((PsResource<MobileTheme> value) {
-              _mobileTheme = value.data!;
-            });
+          final int? userStatus = _psAppInfo.data!.userInfo?.userStatus;
+          if (userStatus == PsConst.USER_BANNED ||
+              userStatus == PsConst.USER_DELECTED ||
+              userStatus == PsConst.USER_UN_PUBLISHED) {
+            callLogout(provider, PsConst.REQUEST_CODE__MENU_HOME_FRAGMENT, context);
+            _navigateFallback(context, provider);
           } else {
-            await themeProvider.loadThemeFromDB();
+            checkVersionNumber(context, _psAppInfo.data!, provider, clearAllDataProvider);
           }
-
-          if (!languageProvider.isUserChangesLocalLanguage() &&
-              _psAppInfo.data!.psMobileConfigSetting!.defaultLanguage != null) {
-            final Language languageFromApi =
-                _psAppInfo.data!.psMobileConfigSetting!.defaultLanguage!;
-
-            await langProvider.setLocale(languageFromApi.toLocale(),
-                languageFromApi.code!, languageFromApi.id!);
-            await languageProvider.addLanguage(languageFromApi);
-          }
-        }
-
-        await provider.replacePackageIAPKeys(
-            _psAppInfo.data!.packageInAppPurchaseKeyInAndroid ?? '',
-            _psAppInfo.data!.packageInAppPurchaseKeyInIOS ?? '');
-
-        if (_psAppInfo.data!.appSetting != null) {
-          if (_psAppInfo.data!.appSetting!.isBlockedDisabled != null) {
-            await provider.replaceIsBlockeFeatureDisabled(
-                _psAppInfo.data!.appSetting!.isBlockedDisabled!);
-          }
-
-          if (_psAppInfo.data!.appSetting!.isPaidApp != null) {
-            await provider
-                .replaceIsPaidApp(_psAppInfo.data!.appSetting!.isPaidApp!);
-          }
-          if (_psAppInfo.data?.appSetting?.isPromoteEnable != null) {
-            await provider.replaceIsPromoteEnable(
-                _psAppInfo.data!.appSetting!.isPromoteEnable!);
-          }
-          if (_psAppInfo.data!.appSetting!.selectPriceType != null) {
-            await provider.replaceSelectPriceType(
-                _psAppInfo.data!.appSetting!.selectPriceType!);
-          }
-
-          if (_psAppInfo.data!.appSetting!.selectChatType != null) {
-            await provider.replaceSelectChatType(
-                _psAppInfo.data!.appSetting!.selectChatType!);
-          }
-
-          if (_psAppInfo.data!.appSetting!.isSubCatSubscribe != null) {
-            await provider.replaceIsSubCatSubscribe(
-                _psAppInfo.data!.appSetting!.isSubCatSubscribe!);
-          }
-
-          if (_psAppInfo.data!.appSetting!.isSubLocation != null) {
-            await provider.replaceIsSubLocation(
-                _psAppInfo.data!.appSetting!.isSubLocation!);
-          }
-          if (_psAppInfo.data!.appSetting!.soldoutFeatureSetting != null) {
-            await provider.replaceSoldOutFeatureSetting(
-                _psAppInfo.data!.appSetting!.soldoutFeatureSetting!);
-          }
-
-          if (_psAppInfo.data!.appSetting!.maxImageCount != null) {
-            await provider.replaceMaxImageCount(
-                int.parse(_psAppInfo.data!.appSetting!.maxImageCount!));
-          }
-        }
-
-        print('dialog__cancel'.tr);
-        print('app_info__update_button_name'.tr);
-
-        if (_psAppInfo.data!.userInfo!.userStatus == PsConst.USER_BANNED) {
-          callLogout(
-              provider, PsConst.REQUEST_CODE__MENU_HOME_FRAGMENT, context);
-          showDialog<dynamic>(
-              context: context,
-              builder: (BuildContext context) {
-                return WarningDialog(
-                  message: 'user_status__banned'.tr,
-                  onPressed: () {
-                    checkVersionNumber(context, _psAppInfo.data!, provider,
-                        clearAllDataProvider);
-                  },
-                );
-              });
-        } else if (_psAppInfo.data!.userInfo!.userStatus ==
-            PsConst.USER_DELECTED) {
-          callLogout(
-              provider, PsConst.REQUEST_CODE__MENU_HOME_FRAGMENT, context);
-          showDialog<dynamic>(
-              context: context,
-              builder: (BuildContext context) {
-                return WarningDialog(
-                  message: 'user_status__deleted'.tr,
-                  onPressed: () {
-                    checkVersionNumber(context, _psAppInfo.data!, provider,
-                        clearAllDataProvider);
-                    // realStartDate = realEndDate;
-                  },
-                );
-              });
-        } else if (_psAppInfo.data!.userInfo!.userStatus ==
-            PsConst.USER_UN_PUBLISHED) {
-          callLogout(
-              provider, PsConst.REQUEST_CODE__MENU_HOME_FRAGMENT, context);
-          showDialog<dynamic>(
-              context: context,
-              builder: (BuildContext context) {
-                return WarningDialog(
-                  message: 'user_status__unpublished'.tr,
-                  onPressed: () {
-                    checkVersionNumber(context, _psAppInfo.data!, provider,
-                        clearAllDataProvider);
-                    // realStartDate = realEndDate;
-                  },
-                );
-              });
         } else {
-          checkVersionNumber(
-              context, _psAppInfo.data!, provider, clearAllDataProvider);
+          _navigateFallback(context, provider);
         }
-      } else if (_psAppInfo.status == PsStatus.ERROR) {
-        final PsValueHolder valueHolder =
-            Provider.of<PsValueHolder>(context, listen: false);
-
-        if (valueHolder.isToShowIntroSlider) {
-          Navigator.pushReplacementNamed(context, RoutePaths.introSlider,
-              arguments: false);
-        } else if (valueHolder.isForceLogin! &&
-            Utils.checkUserLoginId(valueHolder) == 'nologinuser') {
-          Navigator.pushReplacementNamed(context, RoutePaths.login_container);
-        } else if (valueHolder.isLanguageConfig! &&
-            valueHolder.showOnboardLanguage) {
-          Navigator.pushReplacementNamed(context, RoutePaths.languagesetting);
-        } else {
-          if (provider.isSubLocation && valueHolder.locationId != null) {
-            Navigator.pushReplacementNamed(
-              context,
-              RoutePaths.home,
-            );
-          } else if (!provider.isSubLocation &&
-              valueHolder.locationId != null) {
-            Navigator.pushReplacementNamed(
-              context,
-              RoutePaths.home,
-            );
-          } else {
-            Navigator.pushReplacementNamed(
-              context,
-              RoutePaths.itemLocationList,
-            );
-          }
-        }
-      }
-    } else {
-      final PsValueHolder valueHolder =
-          Provider.of<PsValueHolder>(context, listen: false);
-
-      if (valueHolder.isToShowIntroSlider == true) {
-        Navigator.pushReplacementNamed(context, RoutePaths.introSlider,
-            arguments: false);
-      } else if (valueHolder.isForceLogin == true &&
-          Utils.checkUserLoginId(valueHolder) == 'nologinuser') {
-        Navigator.pushReplacementNamed(context, RoutePaths.login_container);
-      } else if (valueHolder.isLanguageConfig == true &&
-          valueHolder.showOnboardLanguage) {
-        Navigator.pushReplacementNamed(context, RoutePaths.languagesetting);
       } else {
-        if (provider.isSubLocation &&
-            provider.psValueHolder!.locationId != null) {
-          Navigator.pushReplacementNamed(
-            context,
-            RoutePaths.home,
-          );
-        } else if (!provider.isSubLocation &&
-            provider.psValueHolder!.locationId != null) {
-          Navigator.pushReplacementNamed(
-            context,
-            RoutePaths.home,
-          );
-        } else {
-          Navigator.pushReplacementNamed(
-            context,
-            RoutePaths.itemLocationList,
-          );
-        }
+        _navigateFallback(context, provider);
       }
+    } catch (e) {
+      Utils.psPrint('Error in callDateFunction: $e');
+      _navigateFallback(context, provider);
+    }
+  }
     }
   }
 
@@ -388,10 +311,11 @@ class AppLoadingView extends StatelessWidget {
       PSAppInfo psAppInfo,
       AppInfoProvider appInfoProvider,
       ClearAllDataProvider? clearAllDataProvider) async {
-    if (PsConfig.app_version != psAppInfo.psMobileConfigSetting!.versionNo) {
+    if (psAppInfo.psMobileConfigSetting != null &&
+        PsConfig.app_version != psAppInfo.psMobileConfigSetting!.versionNo) {
       if (psAppInfo.psMobileConfigSetting!.versionNeedClearData ==
           PsConst.ONE) {
-        await clearAllDataProvider!.clearAllData();
+        await clearAllDataProvider?.clearAllData();
         checkForceUpdate(context, psAppInfo, appInfoProvider);
       } else {
         checkForceUpdate(context, psAppInfo, appInfoProvider);

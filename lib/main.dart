@@ -146,10 +146,10 @@ class _PSAppState extends State<PSApp> {
   }
 
   Future<void> _checkVpn() async {
-    final bool active = await Utils.isVpnActive();
+    // Désactivé pour autoriser les environnements de test Apple Review (VPN) et éviter les blocages au démarrage
     if (mounted) {
       setState(() {
-        isVpnActive = active;
+        isVpnActive = false;
       });
     }
   }
