@@ -261,7 +261,7 @@ class AppLoadingView extends StatelessWidget {
             }
           }
 
-          final int? userStatus = _psAppInfo.data!.userInfo?.userStatus;
+          final String? userStatus = _psAppInfo.data!.userInfo?.userStatus;
           if (userStatus == PsConst.USER_BANNED ||
               userStatus == PsConst.USER_DELECTED ||
               userStatus == PsConst.USER_UN_PUBLISHED) {
@@ -279,8 +279,6 @@ class AppLoadingView extends StatelessWidget {
     } catch (e) {
       Utils.psPrint('Error in callDateFunction: $e');
       _navigateFallback(context, provider);
-    }
-  }
     }
   }
 
