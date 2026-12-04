@@ -1,78 +1,95 @@
 ﻿import UIKit
 import Flutter
 import Firebase
+import UserNotifications
 import Braintree
 import GoogleMaps
 import google_mobile_ads
 import app_links
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {  
-    if FirebaseApp.app() == nil {
-        FirebaseApp.configure()
-    }
-    // GMSServices.provideAPIKey("AI00000000000000000000-0000000000000000")
-    GMSServices.provideAPIKey("AIzaSyATAyoY0jwNqHA281sFD9JkgBYaqgF6KHE")
-    
-    GeneratedPluginRegistrant.register(with: self)
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
 
+    override func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
 
-        // COMPLETE: REgister ListTileNativeAdFactory
-    let listTileFactory = ListTileNativeAdFactory()
-    FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
-        self, factoryId: "listTile", nativeAdFactory: listTileFactory)
-        
-    BTAppContextSwitcher.setReturnURLScheme("com.mercy.mercymarketplace.payments")
-       
-   if #available(iOS 10.0, *) {
-     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
-   }
-
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions);
-  }
-  
-
-  override
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any]) -> Bool {
-    if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.payments") == .orderedSame {
-        return BTAppContextSwitcher.handleOpenURL(url)
-    }else if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.app") == .orderedSame {
-        if let url = AppLinks.shared.getLink(launchOptions: options) {
-          // We have a link, propagate it to your Flutter app or not
-          AppLinks.shared.handleLink(url: url)
-          return true // Returning true will stop the propagation to other packages
+        // Firebase
+        if FirebaseApp.app() == nil {
+            FirebaseApp.configure()
         }
-        
-        AppLinks.shared.handleLink(url: url)
-    }
-    return false
-  }
 
-// If you support iOS 8, add the following method.
-override
-func application(_ application: UIApplication, open url: URL, sourceApplication: String?, annotation: Any) -> Bool {
-    if url.scheme?.localizedCaseInsensitiveCompare("com.mercy.mercymarketplace.payments") == .orderedSame {
-        return BTAppContextSwitcher.handleOpenURL(url)
-    }
-    return false
-}
-  override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        let firebaseAuth = Auth.auth()
-        firebaseAuth.setAPNSToken(deviceToken, type: AuthAPNSTokenType.unknown)
+        // Google Maps
+        GMSServices.provideAPIKey("AIzaSyATAyoY0jwNqHA281sFD9JkgBYaqgF6KHE")
 
+        // Braintree
+        BTAppContextSwitcher.setReturnURLScheme(
+            "com.mercy.mercymarketplace.payments"
+        )
+
+        // Notifications
+        if #available(iOS 10.0, *) {
+            UNUserNotificationCenter.current().delegate = self
+        }
+
+        return super.application(
+            application,
+            didFinishLaunchingWithOptions: launchOptions
+        )
     }
-    override func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        let firebaseAuth = Auth.auth()
-        if (firebaseAuth.canHandleNotification(userInfo)){
+
+    // Initialisation du moteur Flutter implicite
+    func didInitializeImplicitFlutterEngine(
+        _ engineBridge: FlutterImplicitEngineBridge
+    ) {
+        // Enregistrement des plugins Flutter
+        GeneratedPluginRegistrant.register(
+            with: engineBridge.pluginRegistry
+        )
+
+        // Publicité native
+        let listTileFactory = ListTileNativeAdFactory()
+
+        FLTGoogleMobileAdsPlugin.registerNativeAdFactory(
+            engineBridge.pluginRegistry,
+            factoryId: "listTile",
+            nativeAdFactory: listTileFactory
+        )
+    }
+
+    // Enregistrement du token APNs pour Firebase
+    override func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        Auth.auth().setAPNSToken(
+            deviceToken,
+            type: AuthAPNSTokenType.unknown
+        )
+
+        super.application(
+            application,
+            didRegisterForRemoteNotificationsWithDeviceToken: deviceToken
+        )
+    }
+
+    // Gestion des notifications reçues
+    override func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        if Auth.auth().canHandleNotification(userInfo) {
             print(userInfo)
+            completionHandler(.noData)
             return
         }
+
+        super.application(
+            application,
+            didReceiveRemoteNotification: userInfo,
+            fetchCompletionHandler: completionHandler
+        )
     }
 }
-//FLTGoogleMobileAdsPlugin
-
-

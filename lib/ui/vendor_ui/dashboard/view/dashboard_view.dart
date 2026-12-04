@@ -238,6 +238,13 @@ class _HomeViewState extends State<DashboardView>
   void handleDeepLink(Uri uri) {
     if (!mounted) return;
 
+    // Ne traiter que les liens destinés à la navigation Mercy.
+    if (uri.scheme.toLowerCase() !=
+          'com.mercy.mercymarketplace.app') {
+        debugPrint('Lien ignoré (schéma non destiné à Mercy) : $uri');
+        return;
+    }
+
     // Éviter de traiter deux fois le même lien.
     if (_lastHandledDeepLink == uri.toString()) return;
     _lastHandledDeepLink = uri.toString();
